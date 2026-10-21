@@ -1,0 +1,1677 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- ชื่อเว็บตายตัว: ไม่มีโค้ดส่วนไหนเปลี่ยน document.title -->
+<title>MeetNote — บันทึกการประชุมทีม</title>
+<style>
+/* ฟอนต์ IBM Plex Sans Thai ฝังในโฟลเดอร์ fonts/ — ใช้ได้แม้ไม่มีอินเทอร์เน็ต */
+@font-face{font-family:'Plex Thai';font-weight:400;font-display:swap;src:url('/fonts/plex-thai-400.woff2') format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Plex Thai';font-weight:500;font-display:swap;src:url('/fonts/plex-thai-500.woff2') format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Plex Thai';font-weight:600;font-display:swap;src:url('/fonts/plex-thai-600.woff2') format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Plex Thai';font-weight:400;font-display:swap;src:url('/fonts/plex-latin-400.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Plex Thai';font-weight:500;font-display:swap;src:url('/fonts/plex-latin-500.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Plex Thai';font-weight:600;font-display:swap;src:url('/fonts/plex-latin-600.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'SarabunLocal';src:url('/fonts/Sarabun-Regular.ttf') format('truetype');font-weight:400}
+@font-face{font-family:'SarabunLocal';src:url('/fonts/Sarabun-Bold.ttf') format('truetype');font-weight:600}
+
+/* โทนสี: น้ำเงิน detectable (ถุงมือ/พลาสเตอร์ในโรงงานอาหาร) + เทาสเตนเลส + สีป้าย QC */
+:root{
+  --steel:#EEF1F4;      /* พื้นหลัง */
+  --surface:#FFFFFF;    /* แผง */
+  --head:#F6F8FA;       /* แถบหัวแผง */
+  --ink:#1A2430;        /* ตัวอักษร */
+  --muted:#5D6B79;
+  --rule:#D5DCE3;       /* เส้นแบ่ง */
+  --rule-soft:#E7EBEF;
+  --blue:#0A57A8;       /* detectable blue */
+  --blue-deep:#0A4686;  /* แถบหัวเว็บ */
+  --blue-tint:#E6EEF8;
+  --pass:#1E7A4B; --pass-tint:#E4F3EA;
+  --hold:#A65F00; --hold-tint:#FBEFD9;
+  --reject:#B3261E; --reject-tint:#FBE6E4;
+  --tr:#5B3FB0; --tr-tint:#EFEAFB;      /* สีคำแปล */
+  --focus:0 0 0 3px rgba(10,87,168,.28);
+  --on-blue:#FFFFFF; --rec:#C62828;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --steel:#11161C; --surface:#182029; --head:#1D2631; --ink:#E4E9EE; --muted:#97A4B1;
+    --rule:#2C3743; --rule-soft:#232C37; --blue:#5C9DE6; --blue-deep:#0B3361; --blue-tint:#17283D;
+    --pass:#5BC08A; --pass-tint:#14291E; --hold:#E3A447; --hold-tint:#2E2312;
+    --reject:#F07A72; --reject-tint:#331816; --tr:#B6A3F2; --tr-tint:#231D3A;
+    --focus:0 0 0 3px rgba(92,157,230,.35);
+    --on-blue:#0B1A2B; --rec:#C62828;
+  }
+}
+:root[data-theme="dark"]{
+  --steel:#11161C; --surface:#182029; --head:#1D2631; --ink:#E4E9EE; --muted:#97A4B1;
+  --rule:#2C3743; --rule-soft:#232C37; --blue:#5C9DE6; --blue-deep:#0B3361; --blue-tint:#17283D;
+  --pass:#5BC08A; --pass-tint:#14291E; --hold:#E3A447; --hold-tint:#2E2312;
+  --reject:#F07A72; --reject-tint:#331816; --tr:#B6A3F2; --tr-tint:#231D3A;
+  --on-blue:#0B1A2B; --rec:#C62828;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--steel);color:var(--ink);font-family:'Plex Thai','SarabunLocal','Leelawadee UI',Tahoma,sans-serif;font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%;font-feature-settings:"tnum" 0}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+h1{font-size:1.6rem;font-weight:600;margin:0;line-height:1.3;letter-spacing:-.005em}
+h2{font-size:1.06rem;font-weight:600;margin:0}
+h3{font-size:1rem;font-weight:600;margin:1.25rem 0 .4rem}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:.5rem .65rem;width:100%;min-width:0}
+textarea{resize:vertical;line-height:1.55}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:var(--focus)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+label{display:block;font-weight:500;font-size:.92rem;margin-bottom:.3rem}
+.muted{color:var(--muted)} .small{font-size:.875rem}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- แถบหัวเว็บ ---------- */
+header.top{position:sticky;top:0;z-index:20;background:var(--blue-deep);color:#fff}
+.top-in{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:1.25rem;padding:0 20px;min-height:58px}
+.brand{display:flex;align-items:center;gap:.6rem;font-weight:600;font-size:1.12rem;color:#fff;letter-spacing:.01em}
+.brand:hover{text-decoration:none}
+.brand svg{flex:none}
+nav.main{display:flex;gap:.15rem;margin-left:auto;align-self:stretch}
+nav.main a{display:flex;align-items:center;padding:0 .85rem;color:rgba(255,255,255,.78);font-weight:500;white-space:nowrap;border-bottom:3px solid transparent;border-top:3px solid transparent}
+nav.main a:hover{color:#fff;text-decoration:none;background:rgba(255,255,255,.06)}
+nav.main a.active{color:#fff;border-bottom-color:#fff}
+.who{display:flex;align-items:center;gap:.5rem;white-space:nowrap;padding-left:1rem;border-left:1px solid rgba(255,255,255,.18)}
+.who .lbl{color:rgba(255,255,255,.65);font-size:.85rem}
+.who .me{font-weight:600;font-size:.92rem;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.who .btn{color:#fff;border-color:rgba(255,255,255,.35);background:transparent}
+.who .btn:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+
+main{max-width:1400px;margin:0 auto;padding:24px 20px 64px}
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.9rem;margin-bottom:1.25rem}
+.page-head .back{display:inline-block;font-size:.875rem;margin-bottom:.35rem}
+.meta-line{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;color:var(--muted);font-size:.92rem;margin:.35rem 0 .2rem}
+.meta-line b{font-weight:500;color:var(--ink)}
+.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.field{margin-bottom:.95rem}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:1.25rem}
+
+/* ---------- แผง ---------- */
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:1.1rem}
+.pane{padding:0;min-height:300px;overflow:hidden}
+.pane > .pane-head{background:var(--head);border-bottom:1px solid var(--rule);padding:.7rem 1.1rem;margin:0}
+.pane > .pane-body{padding:1rem 1.1rem 1.1rem}
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem}
+details.card > summary{cursor:pointer;font-weight:600;list-style-position:inside}
+details.card > summary::marker{color:var(--blue)}
+
+/* ---------- ปุ่ม ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;border:1px solid var(--rule);background:var(--surface);border-radius:6px;padding:.45rem .85rem;cursor:pointer;font-weight:500;white-space:nowrap;color:var(--ink);line-height:1.4}
+.btn:hover{border-color:var(--blue);color:var(--blue);text-decoration:none}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.btn.primary:hover{filter:brightness(.9);color:var(--on-blue)}
+.btn.danger{color:var(--reject)} .btn.danger:hover{border-color:var(--reject);color:var(--reject)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{padding:.24rem .6rem;font-size:.86rem}
+.btn.rec{background:var(--rec);border-color:var(--rec);color:#fff}
+.btn.rec:hover{filter:brightness(.92);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- ป้ายสถานะ (แบบป้าย QC) ---------- */
+.chip{display:inline-flex;align-items:center;gap:.3rem;padding:.06rem .5rem;border-radius:4px;background:var(--blue-tint);color:var(--blue);font-size:.8rem;font-weight:500;line-height:1.55;border:1px solid transparent}
+.chip.gray{background:transparent;border-color:var(--rule);color:var(--muted)}
+.chip.ok{background:var(--pass-tint);color:var(--pass)}
+.chip.warn{background:var(--hold-tint);color:var(--hold)}
+.chip.info{background:var(--tr-tint);color:var(--tr)}
+.chip.ok::before,.chip.warn::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 .15rem;font-size:1rem;line-height:1}
+
+.btn.danger-solid{background:#B3261E;border-color:#B3261E;color:#fff}
+.btn.danger-solid:hover{filter:brightness(.92);color:#fff}
+.btn.danger svg{width:16px;height:16px}
+.empty{text-align:center;color:var(--muted);padding:2.5rem 1rem}
+
+/* ---------- หน้าการประชุม ---------- */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.1rem;align-items:start}
+.rec-box{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.rec-opts{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+@media (max-width:700px){ .rec-opts{grid-template-columns:1fr} }
+.rec-opt{border:1px solid var(--rule);border-radius:8px;padding:.85rem .95rem;display:flex;flex-direction:column;gap:.55rem}
+.rec-opt h3{margin:0;font-size:1rem}
+.rec-opt ol{margin:0;padding-left:1.2rem;font-size:.86rem;color:var(--muted);line-height:1.6}
+.rec-opt ol b{color:var(--ink)}
+.rec-opt .btn{align-self:flex-start}
+.lvls{display:grid;grid-template-columns:auto 1fr;gap:.35rem .7rem;align-items:center;font-size:.85rem;margin:.7rem 0 .2rem;max-width:520px}
+.lvl{height:10px;border-radius:5px;background:var(--rule-soft);overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:#2E9E5B;transition:width .12s linear}
+.lvl.dead i{background:var(--rule)}
+.btn.mic-off{background:var(--reject-tint);color:var(--reject);border-color:transparent}
+.btn svg{vertical-align:-3px}
+.rec-time{font-variant-numeric:tabular-nums;font-size:1.5rem;font-weight:600;min-width:5.5ch}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--reject);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.notice{background:var(--hold-tint);color:var(--hold);border-radius:6px;padding:.6rem .8rem;font-size:.92rem;margin:.6rem 0}
+.notice.err{background:var(--reject-tint);color:var(--reject)}
+.notice.ok{background:var(--pass-tint);color:var(--pass)}
+
+.job{border:1px solid var(--rule);border-left:3px solid var(--blue);border-radius:6px;padding:.6rem .8rem;margin:.6rem 0;font-size:.92rem;background:var(--surface)}
+.job.notice{border-color:transparent}
+.bar{height:6px;background:var(--rule-soft);border-radius:3px;overflow:hidden;margin-top:.45rem}
+.bar>i{display:block;height:100%;background:var(--blue);width:0;transition:width .4s}
+
+/* transcript: สมุดบันทึกมีเส้นบรรทัด + คอลัมน์เวลา */
+.transcript{max-height:72vh;overflow:auto}
+.media-head{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.75rem 0 .6rem;margin-top:.4rem;border-bottom:2px solid var(--ink)}
+.media-head .name{font-weight:600;flex:1;min-width:140px;word-break:break-all}
+.seg{display:grid;grid-template-columns:4.6rem minmax(0,1fr) auto;align-items:start;border-bottom:1px solid var(--rule-soft)}
+.seg .ts{display:flex;align-items:flex-start;justify-content:flex-end;font-variant-numeric:tabular-nums;font-size:.82rem;color:var(--blue);background:none;border:0;border-right:1px solid var(--rule);cursor:pointer;padding:.62rem .6rem 0 0;align-self:stretch;font-weight:500}
+.seg .ts:hover{text-decoration:underline;text-underline-offset:3px}
+.seg .body{min-width:0;padding:.2rem 0 .2rem .7rem}
+.seg textarea{border-color:transparent;background:transparent;padding:.25rem .4rem;resize:none;overflow:hidden;border-radius:4px}
+.seg textarea:hover{border-color:var(--rule)}
+.seg textarea:focus{background:var(--surface)}
+.seg .x{opacity:0;border:0;background:none;color:var(--muted);cursor:pointer;padding:.45rem .5rem;font-size:1.05rem}
+.seg:hover .x,.seg .x:focus-visible{opacity:1}
+.seg .x:hover{color:var(--reject)}
+.seg.edited .ts{border-right:3px solid var(--hold)}
+.spk{display:flex;align-items:center;gap:.4rem;margin:.45rem 0 0 .35rem;font-size:.84rem;font-weight:600;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
+.spk::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#5D6B79);flex:none}
+.spk:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.spk.unk{color:var(--muted);font-weight:500}
+.spk-add{opacity:0;font-size:.78rem;color:var(--muted);background:none;border:0;cursor:pointer;padding:.1rem .35rem;margin-left:.3rem}
+.seg:hover .spk-add{opacity:1}
+.spk-legend{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.82rem;color:var(--muted);padding:.4rem 0 0}
+.spk-legend button{display:inline-flex;align-items:center;gap:.3rem;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);font-size:.82rem}
+.spk-legend button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.spk-legend button:hover{color:var(--blue)}
+.seg .tr{color:var(--tr);font-size:.93rem;padding:0 .4rem .4rem;margin-top:-.35rem}
+.seg .tronly{padding:.3rem .4rem;white-space:pre-wrap}
+.seg .tronly.missing{color:var(--muted)}
+audio{width:100%;margin:.6rem 0}
+
+/* สรุป */
+.sum .stamp{color:var(--muted);font-size:.85rem}
+.sum h3{color:var(--ink);padding-left:.65rem;border-left:3px solid var(--blue);line-height:1.35}
+.sum ul{margin:.25rem 0 .5rem;padding-left:1.4rem}
+.sum li{margin:.2rem 0}
+.sum li::marker{color:var(--blue)}
+.disc-title{font-weight:600;margin:.65rem 0 .1rem}
+.sec-title{display:flex;justify-content:space-between;align-items:center;margin:1.5rem 0 .4rem;padding-left:.65rem;border-left:3px solid var(--blue);font-weight:600}
+
+/* action items */
+.ai-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px 120px auto;gap:.45rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--rule-soft)}
+.ai-row:last-child{border-bottom:0}
+.ai-row input,.ai-row select{padding:.35rem .5rem;font-size:.92rem}
+.ai-head{font-size:.8rem;color:var(--muted);font-weight:500;border-bottom:1px solid var(--rule)}
+.ai-row .src{font-size:.82rem;color:var(--muted)}
+select.st-pending{color:var(--hold);background:var(--hold-tint);border-color:transparent;font-weight:500}
+select.st-in_progress{color:var(--blue);background:var(--blue-tint);border-color:transparent;font-weight:500}
+select.st-done{color:var(--pass);background:var(--pass-tint);border-color:transparent;font-weight:500}
+.tasks .ai-row{grid-template-columns:minmax(0,1fr) 150px 130px 120px 160px auto}
+.prev-list .ai-row{grid-template-columns:minmax(0,1fr) 140px 120px 120px}
+.ai-tr{color:var(--tr);font-size:.82rem;margin-top:.15rem}
+
+/* toast / modal / เมนู */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:.6rem 1rem;border-radius:6px;font-size:.92rem;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+#toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(10,20,32,.5);display:grid;place-items:center;z-index:90;padding:16px}
+.modal .card{width:min(640px,100%);max-height:90vh;overflow:auto;box-shadow:0 18px 50px rgba(10,20,32,.25)}
+.modal .card.wide{width:min(860px,100%)}
+.utbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.utbl th,.utbl td{text-align:left;padding:.45rem .4rem;border-bottom:1px solid var(--line);vertical-align:middle}
+.utbl th{font-weight:600;color:var(--muted);font-size:.82rem}
+.utbl td .row{flex-wrap:nowrap;justify-content:flex-end}
+.tag{display:inline-block;font-size:.75rem;padding:.05rem .45rem;border-radius:99px;background:var(--hold-tint);color:var(--hold);margin-left:.3rem}
+.tag.off{background:var(--reject-tint);color:var(--reject)}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 30px rgba(10,20,32,.14);min-width:230px;padding:.3rem;z-index:30;display:none}
+.menu-list.open{display:block}
+.menu-list button,.menu-list a{display:block;width:100%;text-align:left;border:0;background:none;padding:.5rem .7rem;border-radius:4px;cursor:pointer;color:var(--ink)}
+.menu-list button:hover,.menu-list a:hover{background:var(--blue-tint);text-decoration:none}
+.menu-list hr{border:0;border-top:1px solid var(--rule-soft);margin:.3rem 0}
+
+.chipbox{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;border:1px solid var(--rule);border-radius:6px;padding:.35rem .45rem;background:var(--surface)}
+.chipbox:focus-within{border-color:var(--blue);box-shadow:var(--focus)}
+.chipbox input{border:0;padding:.2rem;flex:1;min-width:140px;box-shadow:none!important}
+
+/* ตัวเลือกแบบปุ่มติดกัน (ต้นฉบับ/คู่กัน/คำแปล, ไทย/English) */
+.seltog{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seltog button{border:0;background:none;padding:.24rem .65rem;font-size:.86rem;cursor:pointer;color:var(--muted);font-weight:500}
+.seltog button + button{border-left:1px solid var(--rule)}
+.seltog button.on{background:var(--blue);color:var(--on-blue)}
+.trbar{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.trbar select{width:auto;padding:.24rem .45rem;font-size:.86rem}
+
+/* login */
+.login-wrap{min-height:calc(100vh - 58px - 48px);display:grid;place-items:center;padding:24px 0}
+.login-shell{display:grid;grid-template-columns:1fr 1fr;width:min(860px,100%);background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.login-side{background:var(--blue-deep);color:#fff;padding:2.2rem 2rem;display:flex;flex-direction:column;justify-content:space-between;gap:2rem}
+.login-side h1{font-size:2.1rem;color:#fff}
+.login-side p{margin:.5rem 0 0;color:rgba(255,255,255,.85);max-width:36ch}
+.login-side .steps{margin:0;padding:0;list-style:none;color:rgba(255,255,255,.85);font-size:.92rem;counter-reset:st}
+.login-side .steps li{counter-increment:st;display:grid;grid-template-columns:1.6rem 1fr;padding:.45rem 0;border-top:1px solid rgba(255,255,255,.16)}
+.login-side .steps li::before{content:counter(st);font-weight:600;color:#fff}
+.login-card{padding:2.2rem 2rem}
+.login-card h2{font-size:1.25rem;margin-bottom:1.1rem}
+.login-tabs{display:flex;gap:0;margin:-.4rem 0 1.2rem;border-bottom:1px solid var(--rule)}
+.login-tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:.55rem 0;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.login-tabs button.on{color:var(--blue-deep);border-bottom-color:var(--blue-deep)}
+.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:#B9C2CC;margin-right:.35rem;vertical-align:middle}
+.dot.on{background:#1E9E5A;box-shadow:0 0 0 3px rgba(30,158,90,.18)}
+.dot.rec{background:#C62828;box-shadow:0 0 0 3px rgba(198,40,40,.18);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.35}}
+.badge-n{display:inline-block;min-width:1.15rem;padding:0 .3rem;border-radius:99px;background:#C62828;color:#fff;font-size:.72rem;line-height:1.15rem;text-align:center;margin-left:.3rem}
+.u-sum{display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.9rem;color:var(--muted);margin:-.2rem 0 .9rem}
+.u-sum b{color:var(--ink)}
+.name-pick{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0 1rem}
+.name-pick button{border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:.18rem .65rem;cursor:pointer;font-size:.88rem;color:var(--ink)}
+.name-pick button:hover{border-color:var(--blue);color:var(--blue)}
+body.logged-out nav.main, body.logged-out .who, body.logged-out footer{display:none}
+
+.check{display:flex;align-items:center;gap:.5rem;font-weight:400;margin:.7rem 0 0;cursor:pointer}
+.check input{width:auto;accent-color:var(--blue)}
+.by{color:var(--muted);font-size:.85rem;font-weight:400}
+
+/* ---------- หน้าเดียว ---------- */
+.single-head{align-items:flex-start}
+.title-in{font-size:1.45rem;font-weight:700;border:1px solid transparent;background:transparent;padding:.2rem .45rem;margin-left:-.45rem;width:100%;border-radius:6px;color:var(--ink)}
+.title-in:hover{border-color:var(--rule)}
+.title-in:focus{border-color:var(--blue);background:var(--surface);outline:none}
+.single-head .meta-line{align-items:center}
+.sel-sm{padding:.15rem .4rem;font-size:.85rem;width:auto!important;max-width:170px;display:inline-block;margin-left:.3rem}
+.drop{display:block;border:1.5px dashed var(--rule);border-radius:8px;padding:1.1rem;text-align:center;cursor:pointer;background:var(--head);font-weight:400}
+.drop:hover{border-color:var(--blue)}
+.drop.over{border-color:var(--blue);background:var(--blue-tint)}
+.drop b{color:var(--blue);font-weight:600}
+.rec-opt + .rec-opt{margin-top:.8rem}
+.exp-group{display:inline-flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.btn svg{vertical-align:-3px}
+/* ---------- ประวัติการประชุม ---------- */
+#hist{position:fixed;inset:0;z-index:70}
+.hist-back{position:absolute;inset:0;background:rgba(10,20,32,.35)}
+.hist-panel{position:absolute;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--surface);display:flex;flex-direction:column;box-shadow:-10px 0 30px rgba(10,20,32,.2);animation:histIn .18s ease-out}
+@keyframes histIn{from{transform:translateX(30px);opacity:.6}to{transform:none;opacity:1}}
+.hist-head{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--rule);background:var(--head)}
+.hist-search{padding:.7rem 1rem;border-bottom:1px solid var(--rule-soft)}
+.hist-list{flex:1;overflow-y:auto}
+.hist-item{display:flex;gap:.5rem;align-items:flex-start;padding:.75rem 1rem;border-bottom:1px solid var(--rule-soft);cursor:pointer}
+.hist-item:hover,.hist-item:focus-visible{background:var(--head);outline:none}
+.hist-item.cur{background:var(--blue-tint);border-left:3px solid var(--blue);padding-left:calc(1rem - 3px)}
+.hi-main{flex:1;min-width:0}
+.hi-t{font-weight:600;color:var(--ink);word-break:break-word}
+.hi-m{font-size:.82rem;color:var(--muted);margin-top:.1rem}
+.hi-tags{margin-top:.3rem}
+.hi-del{border:1px solid transparent;background:none;color:var(--muted);border-radius:6px;width:32px;height:32px;display:grid;place-items:center;cursor:pointer;flex:none}
+.hi-del svg{width:17px;height:17px}
+.hi-del:hover{color:var(--reject);border-color:var(--reject);background:var(--reject-tint)}
+/* ---------- หน้าต่างข้อความสด ---------- */
+#live-cap{position:fixed;right:16px;bottom:16px;z-index:60;width:min(440px,calc(100vw - 32px));height:280px;display:flex;flex-direction:column;background:#0F1720;color:#E8EEF4;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden;resize:both;min-height:44px;min-width:260px}
+#live-cap.min{height:auto!important;resize:none}
+#live-cap.min .lc-b,#live-cap.min .lc-s{display:none}
+
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+@media (max-width:1023px){ .split{grid-template-columns:1fr} }
+@media (max-width:960px){
+  .top-in{flex-wrap:wrap;gap:0 .8rem;padding:0 16px}
+  .brand{min-height:52px}
+  .who{margin-left:auto;border-left:0;padding-left:0}
+  nav.main{margin-left:-.85rem;width:calc(100% + 1.7rem);overflow-x:auto;order:3;min-height:44px}
+  main{padding:18px 16px 56px}
+}
+@media (max-width:820px){
+  .filters{grid-template-columns:1fr 1fr}
+  .filters .fq{grid-column:1/-1}
+  .ai-row,.tasks .ai-row,.prev-list .ai-row{grid-template-columns:1fr 1fr;padding:.65rem 0}
+  .ai-row .task{grid-column:1/-1}
+  .ai-head{display:none}
+  .grid2{grid-template-columns:1fr}
+  .login-shell{grid-template-columns:1fr}
+  .login-side{padding:1.6rem}
+  .login-side .steps{display:none}
+}
+@media (max-width:600px){
+  h1{font-size:1.3rem}
+  .dateblk{padding-right:.8rem}
+  .dateblk b{font-size:1.4rem}
+  .mtags{grid-column:2;justify-content:flex-start}
+  .seg{grid-template-columns:3.6rem minmax(0,1fr) auto}
+  .who .lbl{display:none}
+}
+</style>
+</head>
+<body class="logged-out">
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="4" y="2.5" width="18" height="21" rx="2.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M8.5 9h9M8.5 13h9M8.5 17h5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M4 7.5h-1.5M4 13h-1.5M4 18.5h-1.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span>MeetNote</span></a>
+    <div class="who" id="who"></div>
+  </div>
+</header>
+<main id="view"></main>
+<footer id="foot"></footer>
+<div id="toast"></div>
+<datalist id="dl-people"></datalist>
+<datalist id="dl-cats"></datalist>
+
+<script>
+'use strict';
+const APP_VER = '2026-10-16 (v30 แปล transcript ทนขึ้น)';   // ดูเวอร์ชันได้ที่บรรทัดล่างสุดของหน้าเว็บ
+/* ────────────── ค่าพื้นฐาน ────────────── */
+const STATUS = {pending:'ค้าง', in_progress:'กำลังทำ', done:'เสร็จ'};
+const NA = 'ไม่ระบุ';
+const view = document.getElementById('view');
+let META = {categories:[], people:[]};
+let timers = [];          // interval ของหน้าปัจจุบัน (ล้างเมื่อเปลี่ยนหน้า)
+let rec = null;           // สถานะการอัดเสียง
+let lastHash = location.hash;
+let ME = null;            // ชื่อผู้ใช้ที่ล็อกอินอยู่
+let ME_ADMIN = false;     // เป็นผู้ดูแลระบบไหม
+let MIN_PW = 8;
+let autoSum = true;       // ถอดเสียงเสร็จแล้วให้ AI สรุปต่ออัตโนมัติ
+try{ autoSum = localStorage.getItem('mn_autosum') !== '0'; }catch{}
+function setAutoSum(v){ autoSum=v; try{ localStorage.setItem('mn_autosum', v?'1':'0'); }catch{} }
+
+/* ────────────── utilities ────────────── */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = (sel, el=document) => el.querySelector(sel);
+const $$ = (sel, el=document) => [...el.querySelectorAll(sel)];
+function debounce(fn, ms=300){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+function toast(msg, ms=2600){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'), ms); }
+function fmtDate(iso){
+  if(!iso) return '';
+  const d = new Date(iso.replace(' ', 'T'));
+  if(isNaN(d)) return iso;
+  return d.toLocaleString('th-TH', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}) + ' น.';
+}
+function fmtTs(sec){ sec=Math.floor(sec||0); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60; return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+function localNowInput(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+function autosize(ta){ ta.style.height='auto'; ta.style.height=(ta.scrollHeight+2)+'px'; }
+const lines = s => String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+
+async function api(path, opts={}){
+  const o = {...opts, headers:{...(opts.headers||{})}};
+  if(o.body && !(o.body instanceof FormData)){ o.headers['Content-Type']='application/json'; o.body=JSON.stringify(o.body); }
+  let r;
+  try{ r = await fetch(path, o); }catch(e){ throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'); }
+  if(r.status===401 && !path.startsWith('/api/login') && !path.startsWith('/api/me')){ showLogin(); throw new Error('กรุณาเข้าสู่ระบบ'); }
+  if(!r.ok){ let m=r.statusText; try{ const j=await r.json(); m = typeof j.detail==='string'? j.detail : JSON.stringify(j.detail); }catch{} throw new Error(m); }
+  const ct = r.headers.get('content-type')||'';
+  return ct.includes('json') ? r.json() : r.text();
+}
+async function copyText(text){
+  try{ if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; } }catch{}
+  const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+  ta.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok=false; try{ ok=document.execCommand('copy'); }catch{} ta.remove(); return ok;
+}
+function modal(html){
+  const m=document.createElement('div'); m.className='modal'; m.innerHTML=`<div class="card">${html}</div>`;
+  m.addEventListener('click', e=>{ if(e.target===m || e.target.closest('[data-close]')) m.remove(); });
+  document.body.appendChild(m); return m;
+}
+function statusSelect(cur, attrs=''){
+  return `<select class="st-${cur}" ${attrs}>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>${v}</option>`).join('')}</select>`;
+}
+async function loadMeta(){
+  try{
+    META = await api('/api/meta');
+    $('#dl-people').innerHTML = META.people.map(p=>`<option value="${esc(p)}">`).join('');
+    $('#dl-cats').innerHTML = META.categories.map(c=>`<option value="${esc(c)}">`).join('');
+    $('#foot').textContent = `MeetNote ${APP_VER}`;
+  }catch(e){ $('#foot').textContent='MeetNote '+APP_VER; }
+}
+
+/* ────────────── login ────────────── */
+function renderWho(){
+  $('#who').innerHTML = ME ? `<span class="lbl">ผู้ใช้</span><span class="me">${esc(ME)}</span>
+    <button class="btn sm" id="btn-acct">${ME_ADMIN?'บัญชี / ผู้ใช้':'บัญชี'}</button>
+    <button class="btn sm" id="btn-logout">ออกจากระบบ</button>` : '';
+  $('#btn-acct')?.addEventListener('click', openAccount);
+  $('#btn-logout')?.addEventListener('click', async()=>{
+    if(rec && !confirm('กำลังอัดเสียงอยู่ ออกจากระบบแล้วเสียงที่อัดจะหาย ต้องการออกจริงไหม?')) return;
+    if(rec){ stopRecording(false); }
+    try{ await api('/api/logout',{method:'POST'}); }catch{}
+    ME=null; ME_ADMIN=false; history.replaceState(null,'','#/'); lastHash='#/'; showLogin();
+  });
+}
+
+/* ---- บัญชีของฉัน: เปลี่ยนรหัสผ่าน (+ จัดการผู้ใช้สำหรับผู้ดูแล) ---- */
+function openAccount(){
+  const m = modal(`<h3 style="margin-top:0">บัญชีของฉัน — ${esc(ME)}</h3>
+    <form id="pw-form">
+      <div class="field"><label>รหัสผ่านเดิม</label><input name="old" type="password" required autocomplete="current-password"></div>
+      <div class="field"><label>รหัสผ่านใหม่ (อย่างน้อย ${MIN_PW} ตัว)</label><input name="new" type="password" required minlength="${MIN_PW}" autocomplete="new-password"></div>
+      <div class="field"><label>ยืนยันรหัสผ่านใหม่</label><input name="new2" type="password" required autocomplete="new-password"></div>
+      <div id="pw-err"></div>
+      <div class="row"><button class="btn primary" type="submit">เปลี่ยนรหัสผ่าน</button>
+        ${ME_ADMIN?'<button class="btn" type="button" id="open-users">จัดการผู้ใช้</button>':''}
+        <button class="btn" type="button" data-close style="margin-left:auto">ปิด</button></div>
+    </form>`);
+  const f=$('#pw-form',m);
+  $('#open-users',m)?.addEventListener('click', ()=>{ m.remove(); openUsers(); });
+  f.addEventListener('submit', async e=>{
+    e.preventDefault();
+    if(f.new.value!==f.new2.value){ $('#pw-err',m).innerHTML='<div class="notice err">รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน</div>'; return; }
+    try{ await api('/api/password',{method:'POST', body:{old:f.old.value, new:f.new.value}}); m.remove(); toast('เปลี่ยนรหัสผ่านแล้ว'); }
+    catch(err){ $('#pw-err',m).innerHTML=`<div class="notice err">${esc(err.message)}</div>`; }
+  });
+  f.old.focus();
+}
+async function openUsers(){
+  const m = modal(`<div id="u-box"><p class="muted">กำลังโหลด...</p></div>`);
+  $('.card',m).classList.add('wide');
+  const box=$('#u-box',m);
+  async function load(){
+    if(!document.body.contains(m)) return;
+    if(box.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;   // กำลังพิมพ์อยู่ ไม่รีเฟรช
+    let d; try{ d = await api('/api/users'); }catch(e){ box.innerHTML=`<div class="notice err">${esc(e.message)}</div>`; return; }
+    const pend = d.users.filter(u=>u.pending), act = d.users.filter(u=>!u.pending);
+    box.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:.6rem"><h3 style="margin:0">จัดการผู้ใช้</h3><button class="btn" data-close>ปิด</button></div>
+      <form id="u-add" class="row" style="align-items:flex-end;margin-bottom:1rem">
+        <div style="flex:1;min-width:150px"><label class="small">ชื่อ (ใช้ล็อกอิน)</label><input name="name" required maxlength="60" placeholder="เช่น สมชาย"></div>
+        <div style="flex:1;min-width:150px"><label class="small">รหัสผ่านเริ่มต้น</label><input name="password" required minlength="${MIN_PW}" placeholder="อย่างน้อย ${MIN_PW} ตัว"></div>
+        <label class="small" style="display:flex;align-items:center;gap:.35rem;white-space:nowrap;margin:0 0 .7rem"><input type="checkbox" name="admin" style="width:auto;margin:0"> ผู้ดูแล</label>
+        <button class="btn primary" type="submit">+ เพิ่มผู้ใช้</button>
+      </form>
+      <div id="u-err"></div>
+      ${pend.length?`<div class="notice" style="margin-top:0"><b>รออนุมัติ ${pend.length} คน</b>
+        <table class="utbl" style="margin-top:.4rem"><tbody>${pend.map(u=>`<tr data-n="${esc(u.name)}"><td><b>${esc(u.name)}</b></td>
+          <td class="small muted">สมัครเมื่อ ${esc((u.created_at||'').slice(0,16))}</td>
+          <td><div class="row"><button class="btn sm primary" data-act="ok">อนุมัติ</button><button class="btn sm danger" data-act="no">ปฏิเสธ</button></div></td></tr>`).join('')}</tbody></table></div>`:''}
+      <div class="u-sum"><span><span class="dot on"></span>ออนไลน์ตอนนี้ <b>${d.online}</b> คน</span>
+        ${act.filter(u=>u.recording).length?`<span><span class="dot rec"></span>กำลังอัดเสียง <b>${act.filter(u=>u.recording).length}</b> คน</span>`:''}
+        <span>สมาชิกทั้งหมด <b>${act.length}</b> คน</span><span class="small">(อัปเดตทุก 15 วินาที)</span></div>
+      ${(d.keys||[]).map(p=>`<div class="u-sum" style="margin-top:-.4rem">
+        <span>API key Gemini (${esc(p.name)}): ใช้ได้ <b>${p.ok}</b> / ${p.total} ตัว</span>
+        ${p.keys.map(k=>`<span title="${esc(k.resting.map(r=>`${r.model}: ${r.daily?'โควตารายวันหมด':'โควตาต่อนาทีเต็ม'} อีก ${Math.ceil(r.sec/60)} นาที`).join('\n'))}"><span class="dot ${k.ok?'on':'rec'}" style="animation:none"></span>${esc(k.key)}</span>`).join('')}
+      </div>`).join('')}
+      <table class="utbl"><thead><tr><th>ชื่อ</th><th>สถานะ</th><th>การประชุม</th><th>ใช้งานล่าสุด</th><th></th></tr></thead><tbody>
+      ${act.map(u=>`<tr data-n="${esc(u.name)}"><td><b>${esc(u.name)}</b>${u.is_admin?'<span class="tag">ผู้ดูแล</span>':''}${u.disabled?'<span class="tag off">ปิดใช้งาน</span>':''}</td>
+        <td class="small">${statusOf(u)}</td>
+        <td>${u.meetings}</td><td class="small muted">${lastSeen(u)}</td>
+        <td><div class="row">
+          <button class="btn sm" data-act="pw">ตั้งรหัสใหม่</button>
+          ${u.name.toLowerCase()===ME.toLowerCase()?'':`<button class="btn sm" data-act="admin">${u.is_admin?'ถอดผู้ดูแล':'ให้เป็นผู้ดูแล'}</button>
+          <button class="btn sm" data-act="dis">${u.disabled?'เปิดใช้':'ปิดใช้'}</button>
+          <button class="btn sm danger" data-act="del">ลบ</button>`}
+        </div></td></tr>`).join('')}
+      </tbody></table>
+      ${d.orphans.length?`<h4 style="margin:1.2rem 0 .3rem">การประชุมจากชื่อเดิม (ยังไม่มีบัญชี)</h4>
+        <p class="small muted" style="margin:.2rem 0 .5rem">สร้างบัญชีชื่อเดียวกันแล้วจะเห็นการประชุมเหล่านี้ทันที หรือย้ายไปให้บัญชีที่มีอยู่</p>
+        <table class="utbl"><tbody>${d.orphans.map(o=>`<tr data-o="${esc(o.name)}"><td><b>${esc(o.name)}</b></td><td>${o.meetings} การประชุม</td>
+          <td><div class="row"><button class="btn sm" data-act="mk">สร้างบัญชีชื่อนี้</button>
+          <select data-to><option value="">ย้ายไปให้...</option>${d.users.map(u=>`<option>${esc(u.name)}</option>`).join('')}</select></div></td></tr>`).join('')}</tbody></table>`:''}`;
+    const err = msg => $('#u-err',box).innerHTML = msg ? `<div class="notice err">${esc(msg)}</div>` : '';
+    const run = async(fn, ok)=>{ try{ await fn(); if(ok) toast(ok); await load(); }catch(e){ err(e.message); } };
+    $('#u-add',box).addEventListener('submit', e=>{ e.preventDefault(); const f=e.target;
+      run(()=>api('/api/users',{method:'POST', body:{name:f.name.value, password:f.password.value, is_admin:f.admin.checked}}), 'เพิ่มผู้ใช้แล้ว — แจ้งชื่อและรหัสผ่านให้เจ้าของบัญชี'); });
+    $$('tr[data-n] [data-act]',box).forEach(b=>b.onclick=()=>{
+      const n=b.closest('tr').dataset.n, u=d.users.find(x=>x.name===n), url='/api/users/'+encodeURIComponent(n), act=b.dataset.act;
+      if(act==='pw'){ const p=prompt(`ตั้งรหัสผ่านใหม่ให้ ${n} (อย่างน้อย ${MIN_PW} ตัว)`); if(p) run(()=>api(url,{method:'PUT', body:{password:p}}), 'ตั้งรหัสผ่านใหม่แล้ว'); }
+      if(act==='admin') run(()=>api(url,{method:'PUT', body:{is_admin:!u.is_admin}}));
+      if(act==='dis') run(()=>api(url,{method:'PUT', body:{disabled:!u.disabled}}));
+      if(act==='ok') run(()=>api(url,{method:'PUT', body:{approve:true}}), `อนุมัติ ${n} แล้ว — เข้าสู่ระบบได้เลย`);
+      if(act==='no' && confirm(`ปฏิเสธและลบคำขอสมัครของ ${n}?`)) run(()=>api(url,{method:'DELETE'}), 'ลบคำขอแล้ว');
+      if(act==='del' && confirm(`ลบบัญชี ${n}?\n(การประชุมของคนนี้ยังเก็บไว้ ถ้าสร้างบัญชีชื่อเดิมใหม่จะเห็นอีกครั้ง)`)) run(()=>api(url,{method:'DELETE'}), 'ลบบัญชีแล้ว');
+    });
+    $$('tr[data-o]',box).forEach(tr=>{
+      const o=tr.dataset.o;
+      $('[data-act=mk]',tr).onclick=()=>{ const p=prompt(`ตั้งรหัสผ่านเริ่มต้นให้ ${o} (อย่างน้อย ${MIN_PW} ตัว)`); if(p) run(()=>api('/api/users',{method:'POST', body:{name:o, password:p}}), 'สร้างบัญชีแล้ว'); };
+      $('[data-to]',tr).onchange=e=>{ const to=e.target.value; if(to && confirm(`ย้ายการประชุมของ "${o}" ทั้งหมดไปให้ ${to}?`)) run(()=>api('/api/users/claim',{method:'POST', body:{old:o, new:to}}), 'ย้ายแล้ว'); else e.target.value=''; };
+    });
+  }
+  await load();
+  const iv = setInterval(()=>{ if(!document.body.contains(m)){ clearInterval(iv); refreshPendingBadge(); return; } load(); }, 15000);
+}
+function statusOf(u){
+  if(u.disabled) return '<span class="dot"></span>ปิดใช้งาน';
+  if(u.recording) return '<span class="dot rec"></span><b>กำลังอัดเสียง</b>';
+  if(u.online) return '<span class="dot on"></span>ออนไลน์' + (u.jobs?` · ถอดเสียง/สรุป ${u.jobs} งาน`:'');
+  return '<span class="dot"></span>ออฟไลน์' + (u.jobs?` · มีงานค้าง ${u.jobs}`:'');
+}
+function lastSeen(u){
+  if(u.online) return 'ตอนนี้';
+  if(u.seen_sec!=null) return u.seen_sec<3600 ? `${Math.max(1,Math.round(u.seen_sec/60))} นาทีที่แล้ว` : `${Math.round(u.seen_sec/3600)} ชม.ที่แล้ว`;
+  const t = u.last_active || u.last_login; return t ? esc(t.slice(0,16)) : 'ยังไม่เคยเข้า';
+}
+async function showLogin(){
+  clearTimers();
+  ME = null; document.body.classList.add('logged-out'); renderWho();
+  let info = {need_password:false, names:[]};
+  try{ info = await api('/api/auth-info'); MIN_PW = info.min_password || MIN_PW; }catch{}
+  let last=''; try{ last = localStorage.getItem('mn_last_name')||''; }catch{}
+  const canSignup = info.signup && info.signup!=='off';
+  view.innerHTML = `<div class="login-wrap"><div class="login-shell">
+    <div class="login-side">
+      <div><h1>MeetNote</h1><p>บันทึกการประชุมของทีม ถอดเสียงเป็นข้อความ และให้ AI สรุปประเด็นกับงานที่ต้องทำ</p></div>
+      <ol class="steps"><li>อัดเสียงประชุม Teams / Zoom / Meet</li><li>ข้อความสดระหว่างประชุม แปลอังกฤษเป็นไทยได้</li><li>บทถอดเสียงพร้อมชื่อผู้พูด</li><li>AI สรุป แล้วส่งออกเป็น PDF / Word</li></ol>
+    </div>
+    <div class="login-card">
+    ${canSignup?`<div class="login-tabs"><button type="button" data-tab="login" class="on">เข้าสู่ระบบ</button><button type="button" data-tab="reg">สมัครสมาชิก</button></div>`:'<h2>เข้าสู่ระบบ</h2>'}
+    <form id="login">
+      <div class="field"><label>ชื่อของคุณ</label><input name="name" required maxlength="60" autocomplete="username" value="${esc(last)}" placeholder="เช่น สมชาย (QC)"></div>
+      <div class="field"><label>รหัสผ่าน</label><input name="password" type="password" required autocomplete="current-password"></div>
+      <div id="login-err"></div>
+      <button class="btn primary" type="submit" style="width:100%;padding:.65rem">เข้าสู่ระบบ</button>
+      <p class="muted small" style="margin:.9rem 0 0">${canSignup?'ยังไม่มีบัญชี? กดแท็บ "สมัครสมาชิก" ด้านบน · ':''}ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ</p>
+    </form>
+    ${canSignup?`<form id="reg" hidden>
+      <div class="field"><label>ชื่อของคุณ (ใช้ล็อกอิน และเป็นชื่อผู้พูดในบทถอดเสียง)</label><input name="name" required maxlength="60" autocomplete="username" placeholder="เช่น สมชาย (QC)"></div>
+      <div class="field"><label>ตั้งรหัสผ่าน (อย่างน้อย ${MIN_PW} ตัว)</label><input name="password" type="password" required minlength="${MIN_PW}" autocomplete="new-password"></div>
+      <div class="field"><label>ยืนยันรหัสผ่าน</label><input name="password2" type="password" required autocomplete="new-password"></div>
+      ${info.signup_code?'<div class="field"><label>รหัสเชิญ (ขอจากผู้ดูแลระบบ)</label><input name="code" required autocomplete="off"></div>':''}
+      <div id="reg-err"></div>
+      <button class="btn primary" type="submit" style="width:100%;padding:.65rem">สมัครสมาชิก</button>
+      <p class="muted small" style="margin:.9rem 0 0">${info.signup==='approve'?'สมัครแล้วต้องรอผู้ดูแลอนุมัติก่อน จึงจะเข้าใช้งานได้':'สมัครแล้วเข้าใช้งานได้ทันที'}</p>
+    </form>`:''}
+  </div></div></div>`;
+  const f=$('#login'), g=$('#reg');
+  (last ? f.password : f.name).focus();
+  $$('.login-tabs button').forEach(b=>b.onclick=()=>{
+    $$('.login-tabs button').forEach(x=>x.classList.toggle('on', x===b));
+    const reg = b.dataset.tab==='reg'; f.hidden=reg; g.hidden=!reg; (reg?g.name:f.name).focus();
+  });
+  f.addEventListener('submit', async e=>{
+    e.preventDefault();
+    try{
+      const r = await api('/api/login',{method:'POST', body:{name:f.name.value, password:f.password.value}});
+      try{ localStorage.setItem('mn_last_name', r.name); }catch{}
+      await afterLogin(r.name, true, r.admin);
+    }catch(err){ $('#login-err').innerHTML=`<div class="notice err">${esc(err.message)}</div>`; }
+  });
+  g?.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const err = m => $('#reg-err').innerHTML = `<div class="notice err">${esc(m)}</div>`;
+    if(g.password.value!==g.password2.value) return err('รหัสผ่าน 2 ช่องไม่ตรงกัน');
+    try{
+      const r = await api('/api/register',{method:'POST', body:{name:g.name.value, password:g.password.value, code:g.code?.value||''}});
+      try{ localStorage.setItem('mn_last_name', r.name); }catch{}
+      if(r.pending){
+        g.innerHTML = `<div class="notice ok" style="margin-top:0">สมัครสมาชิกเรียบร้อย — <b>${esc(r.name)}</b><br>รอผู้ดูแลระบบอนุมัติ แล้วจึงเข้าสู่ระบบได้</div>
+          <button class="btn" type="button" id="reg-back" style="width:100%">กลับไปหน้าเข้าสู่ระบบ</button>`;
+        $('#reg-back').onclick=()=>{ $('.login-tabs button[data-tab=login]').click(); f.name.value=r.name; f.password.focus(); };
+      }else await afterLogin(r.name, true, r.admin);
+    }catch(e2){ err(e2.message); }
+  });
+}
+/* ---- ส่งสัญญาณว่ายังใช้งานอยู่ (ให้ผู้ดูแลเห็นว่าใครออนไลน์ / กำลังอัด) ---- */
+function heartbeat(){ if(ME && document.visibilityState!=='hidden' || ME && rec) api('/api/ping',{method:'POST', body:{rec:!!rec}}).catch(()=>{}); }
+setInterval(heartbeat, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') heartbeat(); });
+async function refreshPendingBadge(){
+  if(!ME_ADMIN) return;
+  try{ const d=await api('/api/users'); const n=d.users.filter(u=>u.pending).length;
+    const b=$('#btn-acct'); if(b) b.innerHTML = 'บัญชี / ผู้ใช้' + (n?`<span class="badge-n" title="รออนุมัติ ${n} คน">${n}</span>`:''); }catch{}
+}
+async function afterLogin(name, fresh, admin){
+  try{ sessionStorage.setItem('mn_tab','1'); }catch{}
+  ME = name; ME_ADMIN = !!admin; document.body.classList.remove('logged-out'); renderWho();
+  if(fresh){ setCurMeeting(0); history.replaceState(null,'','#/'); }   // ล็อกอินใหม่: ไม่เปิดการประชุมของ account ก่อนหน้าค้างไว้
+  await loadMeta(); lastHash = location.hash; await route(true);
+  refreshPendingBadge();
+}
+
+/* ────────────── router ────────────── */
+function clearTimers(){ timers.forEach(clearInterval); timers=[]; }
+// การประชุมที่เปิดค้างไว้ — แยกตามผู้ใช้ (อยู่จนกว่าจะกด "ประชุมใหม่")
+function curKey(){ return 'mn_cur_meeting:' + (ME||''); }
+try{ localStorage.removeItem('mn_cur_meeting'); }catch{}   // ค่าเก่าที่ใช้ร่วมกันทุก account
+// เก็บใน sessionStorage: รีเฟรชแล้วยังอยู่ แต่ปิดแท็บ/เปิดเว็บใหม่/ล็อกอินใหม่ จะเริ่มที่หน้าว่าง
+function curMeeting(){ try{ return +sessionStorage.getItem(curKey()) || 0; }catch{ return 0; } }
+function setCurMeeting(id){ try{ id ? sessionStorage.setItem(curKey(), id) : sessionStorage.removeItem(curKey()); }catch{} }
+try{ Object.keys(localStorage).filter(k=>k.startsWith('mn_cur_meeting')).forEach(k=>localStorage.removeItem(k)); }catch{}
+async function route(force){
+  if(!ME) return;
+  const hash = location.hash || '#/';
+  if(rec && hash !== `#/m/${rec.mid}`){
+    if(confirm('กำลังอัดเสียงอยู่ — ต้องการหยุดและบันทึกไฟล์ก่อนหรือไม่?\n(กด "ยกเลิก" เพื่ออัดต่อ)')) stopRecording(true);
+    else{ history.replaceState(null,'',lastHash); return; }
+  }
+  lastHash = hash;
+  clearTimers();
+  window.scrollTo(0,0);
+  const parts = hash.slice(2).split('/');
+  let id = parts[0]==='m' ? +parts[1] : curMeeting();
+  if(id){
+    try{
+      setCurMeeting(id);
+      if(location.hash !== '#/m/'+id){ history.replaceState(null,'','#/m/'+id); lastHash='#/m/'+id; }
+      await viewMeeting(id); return;
+    }catch(e){
+      if(!/ไม่พบ|404|not found/i.test(e.message)){ view.innerHTML=`<div class="notice err">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message)}</div>`; return; }
+      setCurMeeting(0); history.replaceState(null,'','#/'); lastHash='#/';
+    }
+  }
+  if(location.hash && location.hash!=='#/'){ history.replaceState(null,'','#/'); lastHash='#/'; }   // ลิงก์เก่า เช่น #/tasks
+  viewBlank();
+}
+window.addEventListener('hashchange', route);
+window.addEventListener('beforeunload', e=>{ if(rec){ e.preventDefault(); e.returnValue=''; } });
+
+/* ---- ดาวน์โหลดไฟล์ส่งออก: โหลดผ่าน fetch เพื่อให้เห็นสาเหตุถ้าสร้างไฟล์ไม่สำเร็จ ---- */
+async function downloadExport(url){
+  $('#more')?.classList.remove('open');
+  toast('กำลังสร้างไฟล์...', 2000);
+  let r;
+  try{ r = await fetch(url); }catch(e){ return toast('ต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจว่า python main.py ยังรันอยู่', 5000); }
+  if(!r.ok){
+    const j = await r.json().catch(()=>({}));
+    return modal(`<h2>สร้างไฟล์ไม่สำเร็จ</h2><div class="notice err">${esc(j.detail || ('เซิร์ฟเวอร์ตอบกลับ '+r.status))}</div>
+      <p class="muted small">ถ้ายังไม่หาย ส่งข้อความนี้และบรรทัดสีแดงในหน้าต่าง PowerShell ให้ผู้ดูแล</p><button class="btn" data-close>ปิด</button>`);
+  }
+  const blob = await r.blob();
+  const cd = r.headers.get('content-disposition') || '';
+  let name = (cd.match(/filename\*=UTF-8''([^;]+)/i)||[])[1];
+  name = name ? decodeURIComponent(name) : ((cd.match(/filename="([^"]+)"/)||[])[1] || 'meeting');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+}
+
+/* ---- ภาษาที่พูดในประชุม ---- */
+const SPOKEN = {th:'ภาษาไทย', en:'ภาษาอังกฤษ', auto:'ตรวจภาษาเอง (ไทยปนอังกฤษมาก ๆ)'};
+const langSelect = (cur='th') => `<select name="language">${Object.entries(SPOKEN).map(([k,v])=>`<option value="${k}" ${k===(cur||'th')?'selected':''}>${v}</option>`).join('')}</select>`;
+/* ════════════ หน้าเดียว: อัดประชุม Teams → บทถอดเสียง → สรุป AI → ส่งออก PDF / Word ════════════ */
+let M = null;            // ข้อมูลการประชุมที่เปิดอยู่ (null = ยังไม่เริ่มประชุม)
+function defaultTitle(){ const d=new Date(); return `ประชุม Teams ${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น.`; }
+function singleHead(m){
+  return `<div class="page-head single-head">
+    <div style="flex:1;min-width:260px">
+      <input id="mt-title" class="title-in" maxlength="200" value="${m?esc(m.title):''}" placeholder="หัวข้อการประชุม — ไม่ใส่ก็ได้ (เช่น ประชุมไลน์ผลิตประจำสัปดาห์)" title="คลิกเพื่อแก้หัวข้อ">
+      <div class="meta-line"><span>${m?fmtDate(m.start_at):'ประชุมใหม่ — ยังไม่ได้เริ่มอัด'}</span>
+        <span>ภาษาที่พูด ${langSelect(m ? (m.language||'th') : lastLang()).replace('<select name="language"','<select name="language" id="mt-lang" class="sel-sm"')}</span></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btn-new" title="เริ่มการประชุมใหม่ (การประชุมนี้ยังเก็บไว้ในเซิร์ฟเวอร์)">+ ประชุมใหม่</button>
+      <button class="btn" id="btn-hist">${ICON.history} ประวัติการประชุม</button>
+      <span class="exp-group">
+        <button class="btn primary" id="exp-pdf" ${m?'':'disabled'}>${ICON.doc} ส่งออก PDF</button>
+        <button class="btn primary" id="exp-docx" ${m?'':'disabled'}>${ICON.doc} ส่งออก Word</button>
+        <label class="check" style="margin:0" title="แนบบทถอดเสียงไว้ท้ายไฟล์ Word"><input type="checkbox" id="exp-tx" ${pref('mn_exp_tx', false)?'checked':''}> แนบบทถอดเสียงใน Word</label>
+      </span>
+    </div>
+  </div>`;
+}
+function bindSingleHead(m){
+  const t=$('#mt-title'), lang=$('#mt-lang');
+  const saveTitle = async()=>{
+    if(!m) return;
+    const v=t.value.trim();
+    if(!v){ t.value=m.title; return; }
+    if(v===m.title) return;
+    try{ await api('/api/meetings/'+m.id, {method:'PUT', body:{title:v}}); m.title=v; toast('บันทึกหัวข้อแล้ว', 1500); }catch(e){ toast(e.message); }
+  };
+  t.onblur = saveTitle;
+  t.onkeydown = e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); t.blur(); } };
+  lang.onchange = async()=>{
+    try{ localStorage.setItem('mn_lang', lang.value); }catch{}
+    if(m){ try{ await api('/api/meetings/'+m.id, {method:'PUT', body:{language:lang.value}}); m.language=lang.value; toast('ใช้ภาษานี้ตอนถอดเสียงครั้งถัดไป', 2000); }catch(e){ toast(e.message); } }
+  };
+  $('#btn-new').onclick = ()=>{
+    if(rec) return toast('กำลังอัดเสียงอยู่ — กด "หยุดและถอดเสียง" ก่อน', 4000);
+    setCurMeeting(0); M=null; stopLiveCaption(true);
+    if(location.hash==='#/' || !location.hash) route(); else location.hash='#/';
+  };
+  $('#exp-tx').onchange = e=>setPref('mn_exp_tx', e.target.checked);
+  $('#btn-hist').onclick = openHistory;
+  if(m){
+    const url = q=>`/api/meetings/${m.id}/export/${q}${q.includes('?')?'&':'?'}lang=${sumLang}`;
+    $('#exp-pdf').onclick = ()=>downloadExport(url('pdf'));
+    $('#exp-docx').onclick = ()=>downloadExport(url($('#exp-tx').checked ? 'docx?transcript=1' : 'docx'));
+  }
+}
+/* ---- ประวัติการประชุม (เฉพาะของ account ที่ล็อกอิน) ---- */
+async function openHistory(){
+  if($('#hist')) return;
+  const el=document.createElement('div'); el.id='hist';
+  el.innerHTML = `<div class="hist-back"></div><aside class="hist-panel" role="dialog" aria-label="ประวัติการประชุม">
+    <div class="hist-head"><b>ประวัติการประชุมของ ${esc(ME)}</b><button class="btn sm ghost" id="hist-x" title="ปิด">✕</button></div>
+    <div class="hist-search"><input type="search" id="hist-q" placeholder="ค้นหาหัวข้อ เนื้อหา หรือสรุป"></div>
+    <div class="hist-list" id="hist-list"><div class="empty small">กำลังโหลด...</div></div></aside>`;
+  document.body.appendChild(el);
+  const close=()=>{ el.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey=e=>{ if(e.key==='Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  $('.hist-back',el).onclick=close; $('#hist-x',el).onclick=close;
+  const load = async()=>{
+    let rows; try{ rows = await api('/api/meetings?'+new URLSearchParams({mine:1, q:$('#hist-q',el).value})); }
+    catch(e){ $('#hist-list',el).innerHTML=`<div class="notice err">${esc(e.message)}</div>`; return; }
+    const box=$('#hist-list',el); if(!box) return;
+    const cur = M?.meeting.id;
+    box.innerHTML = rows.length ? rows.map(m=>`<div class="hist-item ${m.id===cur?'cur':''}" data-id="${m.id}" tabindex="0">
+        <div class="hi-main"><div class="hi-t">${esc(m.title)}</div>
+          <div class="hi-m">${fmtDate(m.start_at)}${m.id===cur?' · <b>กำลังเปิดอยู่</b>':''}</div>
+          <div class="hi-tags">${m.has_summary?'<span class="chip ok">สรุปแล้ว</span>':m.seg_count?'<span class="chip gray">มีบทถอดเสียง</span>':m.media_count?'<span class="chip gray">รอถอดเสียง</span>':'<span class="chip gray">ว่าง</span>'}</div></div>
+        <button class="hi-del" title="ลบการประชุมนี้" data-del="${m.id}">${ICON.trash}</button></div>`).join('')
+      : `<div class="empty small">${$('#hist-q',el).value?'ไม่พบการประชุมที่ตรงกับคำค้น':'ยังไม่มีการประชุม'}</div>`;
+    $$('.hist-item',box).forEach(it=>{
+      const id=+it.dataset.id, m=rows.find(x=>x.id===id);
+      const open=()=>{
+        if(rec && rec.mid!==id) return toast('กำลังอัดเสียงอยู่ — หยุดอัดก่อนเปิดการประชุมอื่น', 4000);
+        close(); setCurMeeting(id); if(location.hash==='#/m/'+id) route(); else location.hash='#/m/'+id;
+      };
+      it.onclick=e=>{ if(!e.target.closest('[data-del]')) open(); };
+      it.onkeydown=e=>{ if(e.key==='Enter') open(); };
+      $('[data-del]',it).onclick=async e=>{
+        e.stopPropagation();
+        if(rec && rec.mid===id) return toast('กำลังอัดเสียงการประชุมนี้อยู่ — หยุดอัดก่อนลบ', 4000);
+        if(!confirm(`ลบการประชุม "${m.title}"?\nไฟล์เสียง บทถอดเสียง สรุป และงานของการประชุมนี้จะหายถาวร`)) return;
+        try{ await api('/api/meetings/'+id, {method:'DELETE'}); toast('ลบแล้ว'); }catch(err){ return toast(err.message, 4000); }
+        if(M?.meeting.id===id){ setCurMeeting(0); M=null; if(location.hash==='#/'||!location.hash) route(); else location.hash='#/'; }
+        load();
+      };
+    });
+  };
+  $('#hist-q',el).addEventListener('input', debounce(load, 300));
+  await load(); $('#hist-q',el)?.focus();
+}
+/* ยังไม่มีการประชุม: หน้าเดียวกัน แต่การประชุมจะถูกสร้างตอนกดเริ่มอัด */
+function viewBlank(){
+  M = null; editingSummary=false; txView='orig'; sumLang='th';
+  view.innerHTML = singleHead(null) + `
+  <div class="split">
+    <section class="card pane">
+      <div class="pane-head"><h2>บันทึกเนื้อหา</h2></div>
+      <div class="pane-body"><div id="tab-body"></div>
+        <div class="empty small">ยังไม่มีบทถอดเสียง — อัดเสียงประชุม Teams หรืออัปโหลดไฟล์ด้านบนเพื่อเริ่ม</div></div>
+    </section>
+    <section class="card pane">
+      <div class="pane-head"><h2>สรุปโดย AI</h2></div>
+      <div class="pane-body"><div class="empty">อัดเสียงหรืออัปโหลดไฟล์แล้ว ระบบจะถอดเสียงและให้ AI สรุปให้ที่นี่</div></div>
+    </section>
+  </div>`;
+  bindSingleHead(null);
+  renderTab();
+}
+function titleFromFile(name){   // "Call with Ice-20260826_095542-Meeting Recording.mp4" → "Call with Ice"
+  const base = name.replace(/\.[^.]+$/,'');
+  return base.replace(/(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})(?:[ _T-]?(\d{2})[-_.:]?(\d{2})(?:[-_.:]?\d{2})?)?/,' ')
+    .replace(/\b(Meeting Recording|Recording|Audio)\b/gi,' ').replace(/[_]+/g,' ')
+    .replace(/\s*-\s*(-\s*)*/g,' - ').replace(/^[\s-]+|[\s-]+$/g,'').replace(/\s+/g,' ') || base;
+}
+let pendingFiles = null;   // ไฟล์ที่รออัปโหลดหลังสร้างการประชุมจากหน้าว่าง
+async function uploadFiles(files){
+  if(M){ for(const f of files) uploadMedia(f, 'upload', M.meeting.id); return; }
+  const title = ($('#mt-title')?.value||'').trim() || titleFromFile(files[0].name);
+  const lang = $('#mt-lang')?.value || 'th';
+  try{
+    const r = await api('/api/meetings',{method:'POST', body:{title, start_at:localNowInput(), language:lang, participants:[ME]}});
+    try{ localStorage.setItem('mn_lang', lang); }catch{}
+    setCurMeeting(r.id); pendingFiles = {mid:r.id, files};
+    location.hash='#/m/'+r.id;
+  }catch(e){ toast('สร้างการประชุมไม่สำเร็จ: '+e.message, 4000); }
+}
+async function startFromBlank(withMic){
+  if(rec) return;
+  let disp; try{ disp = await teamsCapture(); }catch(e){ if(e.name!=='NotAllowedError') toast('เปิดการแชร์หน้าจอไม่ได้: '+e.message, 4000); return; }
+  const title = ($('#mt-title')?.value||'').trim() || defaultTitle();
+  const lang = $('#mt-lang')?.value || 'th';
+  if(!disp.getAudioTracks().length) return startSystemRecording(0, title, withMic, disp);   // แสดงวิธีเปิดเสียงระบบ
+  try{
+    const r = await api('/api/meetings',{method:'POST', body:{title, start_at:localNowInput(), language:lang, participants:[ME]}});
+    try{ localStorage.setItem('mn_lang', lang); }catch{}
+    setCurMeeting(r.id);
+    if(await startSystemRecording(r.id, title, withMic, disp)) location.hash='#/m/'+r.id;
+  }catch(e){ disp.getTracks().forEach(t=>t.stop()); toast('เริ่มการประชุมไม่สำเร็จ: '+e.message, 4000); }
+}
+let editingSummary = false;
+let txView = 'orig';      // transcript: orig | trans | both
+let sumLang = 'th';       // ภาษาที่แสดงสรุป: th (ต้นฉบับ) | en (คำแปล)
+
+async function viewMeeting(id){
+  const same = M && M.meeting && M.meeting.id===id;
+  M = await api('/api/meetings/'+id);
+  editingSummary = false;
+  if(!same){ txView = M.segments.some(s=>s.trans) ? 'both' : 'orig'; sumLang = 'th'; }
+  const m = M.meeting;
+  view.innerHTML = singleHead(m) + `
+  <div class="split">
+    <section class="card pane">
+      <div class="pane-head"><h2>บันทึกเนื้อหา</h2><div class="trbar" id="tx-actions"></div></div>
+      <div class="pane-body">
+      <div id="tab-body"></div>
+      <div id="jobs"></div>
+      <audio id="player" controls preload="none" hidden></audio>
+      <div id="transcript" class="transcript"></div>
+      </div>
+    </section>
+    <section class="card pane">
+      <div class="pane-head"><h2>สรุปโดย AI</h2><div class="row" id="sum-actions"></div></div>
+      <div class="pane-body">
+      <div id="summary" class="sum"></div>
+      <div class="sec-title">Action items <button class="btn sm" id="add-ai">+ เพิ่มงาน</button></div>
+      <div id="items"></div>
+      </div>
+    </section>
+  </div>`;
+
+  bindSingleHead(m);
+  $('#add-ai').onclick = addItemPrompt;
+  renderTab(); renderTranscript(); renderSummary(); renderItems();
+  M.jobs.forEach(trackJob);
+  if(pendingFiles && pendingFiles.mid===id){ const pf=pendingFiles; pendingFiles=null; for(const f of pf.files) await uploadMedia(f, 'upload', id); }
+}
+
+async function reloadMeeting(parts=['transcript','summary','items']){
+  const id = M.meeting.id;
+  const fresh = await api('/api/meetings/'+id);
+  if(!M || M.meeting.id!==id || !$('#transcript')) return;
+  M = fresh;
+  if(parts.includes('transcript')) renderTranscript();
+  if(parts.includes('summary') && !editingSummary) renderSummary();
+  if(parts.includes('items')) renderItems();
+  (M.jobs||[]).forEach(trackJob);   // เช่น งานสรุปที่ถูกสั่งต่ออัตโนมัติหลังถอดเสียง
+}
+
+/* ---- ส่วนอัดเสียงประชุม (Teams / Zoom / Meet) ---- */
+const autoSumHtml = () => `<label class="check"><input type="checkbox" class="auto-sum" ${autoSum?'checked':''}> ถอดเสียงเสร็จแล้วให้ AI สรุปการประชุมต่ออัตโนมัติ</label>`;
+function bindAutoSum(el){ $$('.auto-sum', el).forEach(c=>c.onchange=()=>setAutoSum(c.checked)); }
+function renderTab(){
+  const box = $('#tab-body'); if(!box) return; const id = M?.meeting.id || 0;
+  {
+    const secure = window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.MediaRecorder;
+    if(rec && rec.mid===id){
+      const sys = rec.mode==='system';
+      box.innerHTML = `<div class="rec-box"><span class="dot" ${rec.paused?'style="animation:none;opacity:.4"':''}></span><span class="rec-time" id="rec-time">${fmtTs(recElapsed())}</span>
+        ${sys?'<b>กำลังอัดเสียงประชุม (Teams / Zoom)</b>':''}
+        ${sys?`<button class="btn ${micLive()?'':'mic-off'}" id="rec-mic" title="มีผลเฉพาะไฟล์ที่อัด — ไม่ได้ปิดไมค์ใน Teams">${micLive()?ICON.mic+' ปิดไมค์':ICON.micOff+' เปิดไมค์'}</button>`:''}
+        <button class="btn" id="rec-pause">${rec.paused?'อัดต่อ':'พัก'}</button><button class="btn rec" id="rec-stop">หยุดและถอดเสียง</button></div>
+        ${sys?`<div class="lvls"><span>เสียงจากประชุม</span><div class="lvl" id="lv-s"><i></i></div><span>ไมค์ของฉัน${micLive()?'':' <b style="color:var(--reject)">(ปิดอยู่)</b>'}</span><div class="lvl ${micLive()?'':'dead'}" id="lv-m"><i></i></div></div>
+          <p class="muted small" style="margin:.2rem 0 0">ปุ่มปิด/เปิดไมค์มีผลเฉพาะเสียงในไฟล์ที่อัด ไม่ได้ปิดไมค์ใน Teams — ปิดไมค์ใน Teams ด้วยถ้าไม่ต้องการให้คนในประชุมได้ยิน</p>
+          <div id="sys-warn"></div>
+          <p class="muted small">สลับไปที่ Teams ได้เลย การอัดจะทำงานต่อเบื้องหลัง — อย่าปิดแท็บนี้ และอย่ากด "หยุดแชร์" ที่แถบด้านล่างจอ (จะหยุดอัดทันที)</p>`
+        :'<p class="muted small">อย่าปิดหน้านี้หรือล็อกหน้าจอระหว่างอัด (บนมือถือการล็อกจออาจทำให้หยุดอัด)</p>'}`;
+      $('#rec-pause').onclick = togglePause; $('#rec-stop').onclick = ()=>stopRecording(true);
+      if($('#rec-mic')) $('#rec-mic').onclick = toggleRecMic;
+      timers.push(setInterval(()=>{ const t=$('#rec-time'); if(t) t.textContent=fmtTs(recElapsed()); }, 500));
+    }else if(rec){
+      box.innerHTML = `<div class="notice">กำลังอัดเสียงให้การประชุมอื่นอยู่ <a href="#/m/${rec.mid}">ไปที่หน้านั้น</a></div>`;
+    }else{
+      box.innerHTML = `${canSysRec()?`<div class="rec-opt"><h3>อัดประชุม Teams / Zoom / Meet</h3>${sysSteps()}
+          <label class="check" style="margin:0"><input type="checkbox" id="sys-mic" ${pref('mn_sys_mic', true)?'checked':''}> รวมเสียงไมค์ของฉันด้วย</label>
+          <button class="btn rec" id="rec-sys" ${secure?'':'disabled'}>${ICON.screen} อัดเสียงประชุม Teams</button></div>`
+        :'<div class="notice">อัดประชุม Teams ใช้ได้บนคอมพิวเตอร์ (Edge หรือ Chrome) — เปิดหน้านี้จากคอมพิวเตอร์</div>'}
+        <div class="rec-opt"><h3>อัปโหลดไฟล์เสียง / วิดีโอ</h3>
+          <span class="muted small">ไฟล์ที่อัดไว้แล้ว เช่น ไฟล์บันทึกจาก Teams (.mp4) หรือจากมือถือ (.m4a) ${M?'— ถอดเสียงเพิ่มเข้าการประชุมนี้':'— ระบบสร้างการประชุมให้อัตโนมัติ'}</span>
+          <label class="drop" id="drop"><input type="file" id="file" hidden multiple accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.webm,.ogg,.mov,.mkv,.aac,.flac">
+            <b>เลือกไฟล์</b> หรือลากไฟล์มาวางที่นี่<div class="muted small">mp3, m4a, wav, mp4, mov ฯลฯ เลือกได้หลายไฟล์ถ้าเป็นการประชุมเดียวกัน</div></label></div>
+        ${autoSumHtml()}
+        ${(META.live||SpeechRec)?`<label class="check"><input type="checkbox" id="live-on" ${pref('mn_live', true)?'checked':''}> แสดงข้อความสดระหว่างอัด (ขึ้นทีละคำขณะพูด)</label>`:''}
+        ${secure?'':`<div class="notice">เบราว์เซอร์อนุญาตให้ใช้ไมค์เฉพาะเว็บที่เป็น <b>https://</b> หรือเปิดบนเครื่องเซิร์ฟเวอร์เอง (localhost) — ให้ผู้ดูแลรัน <code>python main.py --make-cert</code> แล้วเข้าเว็บด้วย https:// (ดูคู่มือ)</div>`}`;
+      if(secure && $('#rec-sys')) $('#rec-sys').onclick = ()=>{ const mic=$('#sys-mic').checked; setPref('mn_sys_mic', mic); M ? startSystemRecording(M.meeting.id, M.meeting.title, mic) : startFromBlank(mic); };
+      bindAutoSum(box);
+      const drop=$('#drop'), inp=$('#file'), go=files=>{ files=[...files]; if(files.length) uploadFiles(files); };
+      inp.onchange = ()=>{ go(inp.files); inp.value=''; };
+      drop.addEventListener('dragover', e=>{ e.preventDefault(); drop.classList.add('over'); });
+      drop.addEventListener('dragleave', ()=>drop.classList.remove('over'));
+      drop.addEventListener('drop', e=>{ e.preventDefault(); drop.classList.remove('over'); go(e.dataTransfer.files); });
+      if($('#live-on')) $('#live-on').onchange=e=>setPref('mn_live', e.target.checked);
+    }
+  }
+}
+
+/* ---- อัดเสียง (MediaRecorder) ---- */
+function pickMime(){ for(const t of ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus']){ if(MediaRecorder.isTypeSupported?.(t)) return t; } return ''; }
+function recElapsed(){ if(!rec) return 0; return (rec.acc + (rec.paused?0:(Date.now()-rec.t0)))/1000; }
+/* ---- อัดเสียงประชุม Teams / Zoom: เสียงคอมพิวเตอร์ (คนอื่นพูด) + ไมค์ (เราพูด) รวมเป็นไฟล์เดียว ---- */
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const canSysRec = ()=> !isMobile && !!navigator.mediaDevices?.getDisplayMedia && !!window.MediaRecorder;
+const isMac = /Mac/i.test(navigator.platform||navigator.userAgent);
+function sysSteps(){
+  return `<p style="margin:0">เข้าประชุมใน Teams ให้เรียบร้อยก่อน (แนะนำใส่หูฟัง)</p>`;
+}
+const LEVEL_WORKLET = `class L extends AudioWorkletProcessor{constructor(){super();this.a=[0,0];this.n=0}
+process(ins){for(let k=0;k<2;k++){const c=ins[k]&&ins[k][0];if(c)for(let i=0;i<c.length;i++)this.a[k]+=c[i]*c[i]}
+const c0=(ins[0]&&ins[0][0])||(ins[1]&&ins[1][0]);this.n+=c0?c0.length:128;
+if(this.n>=sampleRate/10){this.port.postMessage([Math.sqrt(this.a[0]/this.n),Math.sqrt(this.a[1]/this.n)]);this.a=[0,0];this.n=0}return true}}
+registerProcessor('lvl',L);`;
+function teamsCapture(){
+  return navigator.mediaDevices.getDisplayMedia({
+    video:{displaySurface:'monitor', frameRate:{ideal:1, max:5}, width:{max:640}},
+    audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, suppressLocalAudioPlayback:false},
+    systemAudio:'include', selfBrowserSurface:'exclude', surfaceSwitching:'exclude', monitorTypeSurfaces:'include'});
+}
+async function startSystemRecording(mid, title, withMic, pre){
+  if(rec) return toast('กำลังอัดเสียงอยู่แล้ว');
+  let disp = pre;
+  if(!disp){
+    try{ disp = await teamsCapture(); }
+    catch(e){ if(e.name!=='NotAllowedError') toast('เปิดการแชร์หน้าจอไม่ได้: '+e.message, 4000); return false; }
+  }
+  const sys = disp.getAudioTracks()[0];
+  if(!sys){
+    disp.getTracks().forEach(t=>t.stop());
+    modal(`<h2>ยังไม่ได้เปิดเสียง</h2><p>เลือกหน้าจอแล้ว แต่ยังไม่ได้เปิดสวิตช์ <b>แชร์เสียงของระบบ (Share system audio)</b> จึงไม่มีเสียงจาก Teams ให้อัด</p>
+      ${sysSteps()}<div class="row" style="margin-top:1rem"><button class="btn primary" data-close>เข้าใจแล้ว ลองใหม่</button></div>`);
+    return false;
+  }
+  let mic=null;
+  if(withMic){ try{ mic=(await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}})).getAudioTracks()[0]; }
+    catch{ toast('เปิดไมค์ไม่ได้ — อัดเฉพาะเสียงจากประชุม (คนอื่นจะไม่ได้ยินเสียงคุณในไฟล์)', 5000); } }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx(); try{ await ctx.resume(); }catch{}
+  const dest = ctx.createMediaStreamDestination();
+  const sSrc = ctx.createMediaStreamSource(new MediaStream([sys]));
+  // เสียงจาก Teams มักเบา (ตามระดับเสียงลำโพง) → เพิ่มความดังอัตโนมัติ + compressor กันเสียงแตก
+  const sGain = ctx.createGain(); sGain.gain.value = 3;
+  const sComp = ctx.createDynamicsCompressor();
+  sComp.threshold.value=-24; sComp.knee.value=12; sComp.ratio.value=6; sComp.attack.value=.005; sComp.release.value=.25;
+  sSrc.connect(sGain); sGain.connect(sComp); sComp.connect(dest);
+  const mSrc = mic ? ctx.createMediaStreamSource(new MediaStream([mic])) : null; mSrc?.connect(dest);
+  const mime = pickMime();
+  let mr; try{ mr = new MediaRecorder(dest.stream, mime?{mimeType:mime, audioBitsPerSecond:64000}:{}); }
+  catch(e){ ctx.close(); [...disp.getTracks(), mic].forEach(t=>t?.stop()); toast('เริ่มอัดไม่ได้: '+e.message, 4000); return false; }
+  setTimeout(heartbeat, 1500);
+  rec = {mode:'system', mid, title, mr, stream:dest.stream, tracks:[...disp.getTracks(), mic].filter(Boolean), ctx, dest, mic, mSrc, micOn:!!mic, hasMic:!!mic,
+         chunks:[], t0:Date.now(), acc:0, paused:false, mime:mr.mimeType||mime, upload:true, spk:[], act:null, heard:0, started:Date.now()};
+  const r = rec;
+  mr.ondataavailable = e=>{ if(e.data && e.data.size) r.chunks.push(e.data); };
+  mr.onstop = onRecStop;
+  mr.start(5000);
+  // วัดระดับเสียงบน audio thread (ไม่ช้าลงเมื่อสลับไปหน้าต่าง Teams) → แถบระดับเสียง + จดช่วงที่ "ฉัน" พูด
+  try{
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([LEVEL_WORKLET], {type:'text/javascript'})));
+    const node = new AudioWorkletNode(ctx, 'lvl', {numberOfInputs:2, numberOfOutputs:0});
+    sSrc.connect(node, 0, 0); mSrc?.connect(node, 0, 1); r.node = node;
+    node.port.onmessage = e=>sysLevel(r, e.data[0], e.data[1]);
+    r.node = node;
+  }catch(e){ console.warn('level meter', e); }
+  r.sGain = sGain; r.agc = 0;
+  startLiveCaption('system', {mid, ctx, sysNode:sComp, micNode:mSrc, micOn:!!mic, elapsed:recElapsed, paused:()=>r.paused});
+  sys.onended = ()=>{ if(rec===r){ stopRecording(true); toast('หยุดแชร์หน้าจอแล้ว — หยุดอัดและกำลังอัปโหลดไฟล์', 5000); } };
+  try{ r.wake = await navigator.wakeLock?.request('screen'); }catch{}
+  if($('#tab-body') && M?.meeting.id===mid) renderTab();
+  toast('เริ่มอัดเสียงประชุมแล้ว — สลับไปที่ Teams ได้เลย', 4000);
+  return true;
+}
+/* ปิด/เปิดไมค์ระหว่างอัดเสียงประชุมจากแอปอื่น (ปิด = ส่งความเงียบเข้าไฟล์ เสียงคนอื่นยังอัดต่อ) */
+const micLive = ()=> !!(rec?.mic && rec.micOn);
+async function toggleRecMic(){
+  const r=rec; if(!r || r.mode!=='system') return;
+  if(!r.mic){                                    // เริ่มอัดโดยไม่มีไมค์ → ขอไมค์ตอนนี้
+    let t; try{ t=(await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}})).getAudioTracks()[0]; }
+    catch{ return toast('เปิดไมค์ไม่ได้ — ตรวจสิทธิ์การใช้ไมค์ของเบราว์เซอร์', 4000); }
+    if(rec!==r){ t.stop(); return; }
+    r.mic=t; r.tracks.push(t); r.hasMic=true;
+    r.mSrc = r.ctx.createMediaStreamSource(new MediaStream([t])); r.mSrc.connect(r.dest);
+    try{ r.node && r.mSrc.connect(r.node, 0, 1); }catch{}
+    r.micOn=true;
+  }else{
+    r.micOn=!r.micOn; r.mic.enabled=r.micOn;
+  }
+  if(!r.micOn && r.act){ r.spk.push({n:ME, s:+r.act.s.toFixed(2), e:+(r.act.last+.15).toFixed(2)}); r.act=null; }
+  setPref('mn_sys_mic', r.micOn);
+  liveMyMic(r.micOn);
+  toast(r.micOn ? 'เปิดไมค์แล้ว — เสียงคุณจะถูกอัดด้วย' : 'ปิดไมค์แล้ว — อัดเฉพาะเสียงจากประชุม', 2500);
+  if($('#tab-body') && M?.meeting.id===r.mid) renderTab();
+}
+function sysLevel(r, s, m){
+  if(rec!==r || r.paused) return;
+  // AGC: ตั้งเป้าเสียงพูดราว RMS 0.06 (เพิ่มได้สูงสุด 12 เท่า) — ปรับช้าๆ เฉพาะตอนมีเสียง
+  if(r.sGain && s>.0004){
+    r.agc = r.agc ? r.agc*.97 + s*.03 : s;
+    const g = Math.max(1, Math.min(12, .06 / Math.max(r.agc, 1e-4)));
+    r.sGain.gain.setTargetAtTime(g, r.ctx.currentTime, .8);
+  }
+  if(r.sGain) s = Math.min(1, s * r.sGain.gain.value);     // แสดงระดับหลังเพิ่มความดังแล้ว
+  const t = recElapsed();
+  if(s>.004) r.heard = Date.now();
+  const bar=(id,v)=>{ const el=$(id); if(el) $('i',el).style.width = Math.min(100, Math.sqrt(v)*260)+'%'; };
+  bar('#lv-s', s); bar('#lv-m', m);
+  const w=$('#sys-warn');
+  if(w){
+    const silent = Date.now() - (r.heard||r.started) > 20000;
+    w.innerHTML = silent ? '<div class="notice">ยังไม่ได้ยินเสียงจากประชุมเลย 20 วินาที — ตรวจว่าเปิด "แชร์เสียงของระบบ" แล้ว และเสียง Teams ไม่ได้ปิดอยู่ (ถ้าเพิ่งเริ่ม ยังไม่มีใครพูด ข้ามได้)</div>' : '';
+  }
+  // ฉันพูด = ไมค์ดังพอ และดังกว่าเสียงลำโพงที่ไมค์อาจรับเข้ามา (กันนับเสียงคนอื่นเป็นเสียงเรา)
+  const talking = r.hasMic && r.micOn && m>.03 && m > s*.8;
+  if(talking){ if(r.act) r.act.last=t; else r.act={s:Math.max(0,t-.15), last:t}; }
+  else if(r.act && t-r.act.last>.6){ r.spk.push({n:ME, s:+r.act.s.toFixed(2), e:+(r.act.last+.15).toFixed(2)}); r.act=null; }
+}
+function togglePause(){
+  if(!rec) return;
+  if(liveCap && liveCap.mid===rec.mid) liveCap.engines.forEach(e=>e.setOn?.(rec.paused && (rec.mode!=='system' || micLive())));
+  if(rec.paused){ rec.mr.resume(); rec.t0=Date.now(); rec.paused=false; }
+  else{ rec.mr.pause(); rec.acc += Date.now()-rec.t0; rec.paused=true;
+    if(rec.act){ rec.spk.push({n:ME, s:+rec.act.s.toFixed(2), e:+(rec.act.last+.15).toFixed(2)}); rec.act=null; } }
+  renderTab();
+}
+function stopRecording(upload=true){ if(!rec) return; rec.upload=upload; if(rec.mr.state!=='inactive') rec.mr.stop(); }
+async function onRecStop(){
+  const r = rec; rec = null;
+  if(liveCap && liveCap.mid===r.mid) stopLiveCaption(false);
+  if(r.ctx && r.mode!=='system'){ setTimeout(()=>r.ctx.close().catch(()=>{}), 30000); }
+  r.stream.getTracks().forEach(t=>t.stop());
+  r.tracks?.forEach(t=>{ t.onended=null; t.stop(); });
+  if(r.act){ r.spk.push({n:ME, s:+r.act.s.toFixed(2), e:+(r.act.last+.15).toFixed(2)}); r.act=null; }
+  try{ r.node?.disconnect(); await r.ctx?.close(); }catch{}
+  try{ await r.wake?.release(); }catch{}
+  const type = (r.mime||'audio/webm').split(';')[0];
+  const ext = type.includes('mp4')?'m4a': type.includes('ogg')?'ogg':'webm';
+  const blob = new Blob(r.chunks, {type});
+  const d = new Date(); const name = `${r.mode==='system'?'ประชุมTeams':'อัดเสียง'}_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.${ext}`;
+  const file = new File([blob], name, {type});
+  if($('#tab-body') && M?.meeting.id===r.mid) renderTab();
+  if(r.upload) await uploadMedia(file, 'record', r.mid, undefined, r.mode==='system' ? r.spk : null);
+}
+
+/* ---- อัปโหลด (มี progress) ---- */
+function uploadMedia(file, kind, mid, auto, speakers){
+  mid = mid || M.meeting.id;
+  if(auto===undefined) auto = autoSum;
+  const box = document.createElement('div'); box.className='job';
+  box.innerHTML = `<div>กำลังอัปโหลด <b>${esc(file.name)}</b> <span class="muted">(${(file.size/1048576).toFixed(1)} MB)</span></div><div class="bar"><i></i></div>`;
+  const jobsEl = $('#jobs'); if(jobsEl && M?.meeting.id===mid) jobsEl.prepend(box);
+  return new Promise(resolve=>{
+    const fd = new FormData(); fd.append('file', file, file.name); fd.append('kind', kind); fd.append('auto_summary', auto?'1':'0');
+    if(speakers && speakers.length) fd.append('speakers', JSON.stringify(speakers));
+    const x = new XMLHttpRequest(); x.open('POST', `/api/meetings/${mid}/media`);
+    x.upload.onprogress = e=>{ if(e.lengthComputable) $('i',box).style.width = (e.loaded/e.total*100)+'%'; };
+    const fail = msg=>{
+      box.classList.add('notice','err');
+      const url = URL.createObjectURL(file);
+      box.innerHTML = `อัปโหลด ${esc(file.name)} ไม่สำเร็จ: ${esc(msg)}<br><a href="${url}" download="${esc(file.name)}">ดาวน์โหลดไฟล์เก็บไว้ก่อน</a> แล้วค่อยอัปโหลดใหม่ในแท็บ "อัปโหลดไฟล์"`;
+      if(!box.isConnected) modal(`<h2>อัปโหลดไม่สำเร็จ</h2>${box.innerHTML}<div style="margin-top:1rem"><button class="btn" data-close>ปิด</button></div>`);
+      resolve(null);
+    };
+    x.onload = ()=>{
+      let j={}; try{ j=JSON.parse(x.responseText); }catch{}
+      if(x.status>=300) return fail(j.detail||x.statusText);
+      box.remove(); toast(auto?'อัปโหลดแล้ว กำลังถอดเสียง แล้ว AI จะสรุปต่อให้อัตโนมัติ':'อัปโหลดแล้ว กำลังถอดเสียง...', 3500);
+      if(M?.meeting.id===mid && $('#jobs')){ trackJob({id:j.job_id, type:'transcribe', status:'queued', progress:0, message:'รอคิว...'}); reloadMeeting(['transcript']); }
+      resolve(j);
+    };
+    x.onerror = ()=>fail('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
+    x.send(fd);
+  });
+}
+
+/* ---- ติดตาม background job ---- */
+function trackJob(job){
+  const jobsEl = $('#jobs'); if(!jobsEl) return;
+  if($('#job-'+job.id)) return;
+  const el = document.createElement('div'); el.className='job'; el.id='job-'+job.id; jobsEl.appendChild(el);
+  if(!M.jobs.find(x=>x.id===job.id)) M.jobs.push(job);
+  const label = {summarize:'AI สรุปการประชุม', transcribe:'ถอดเสียง', translate_tx:'แปล transcript', translate_sum:'แปลสรุป'}[job.type] || 'งาน';
+  let lastPartial = job.partial || '';
+  const partTxt = j => !j.partial ? '' : j.type==='transcribe' ? ` — ถอดเสร็จแล้ว ${esc(j.partial)} ช่วง ข้อความขึ้นด้านล่าง` : j.type==='translate_tx' ? ` — แปลเสร็จแล้ว ${esc(j.partial)} ส่วน` : '';
+  const paint = j=>{ el.innerHTML = `<div class="row" style="justify-content:space-between"><b>${label}</b><span class="muted small">${Math.round((j.progress||0)*100)}%</span></div><div class="small muted">${esc(j.message||'')}${partTxt(j)}</div><div class="bar"><i style="width:${(j.progress||0)*100}%"></i></div>`; };
+  paint(job);
+  if(job.type==='summarize' || job.type==='translate_sum') renderSummary();
+  if(job.type==='translate_tx') renderTxActions();
+  const t = setInterval(async()=>{
+    let j; try{ j = await api('/api/jobs/'+job.id); }catch{ return; }
+    if(!el.isConnected){ clearInterval(t); return; }
+    paint(j);
+    // ถอดเสร็จช่วงใหม่ → แสดงข้อความทันที (ยกเว้นตอนผู้ใช้กำลังแก้ข้อความอยู่)
+    if((j.type==='transcribe' || j.type==='translate_tx') && j.partial && j.partial!==lastPartial && j.status==='running'){
+      if(j.type==='translate_tx' && txView==='orig') txView='both';
+      const editing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#transcript');
+      if(!editing){ lastPartial = j.partial; reloadMeeting(['transcript','summary']); }
+    }
+    if(j.status==='done'){
+      clearInterval(t); el.classList.add('notice','ok'); el.innerHTML=`${label}: ${esc(j.message)}`;
+      setTimeout(()=>el.remove(), 4000);
+      if(j.type==='translate_tx' && txView==='orig') txView='both';
+      if(j.type==='translate_sum') sumLang = j.param || 'en';
+      M.jobs = M.jobs.filter(x=>x.id!==job.id);
+      await reloadMeeting(); loadMeta();
+    }else if(j.status==='error'){
+      clearInterval(t); el.classList.add('notice','err');
+      el.innerHTML = `${label} ไม่สำเร็จ: ${esc(j.error)} <button class="btn sm" style="margin-left:.5rem">ปิด</button>`;
+      $('button',el).onclick=()=>el.remove();
+      M.jobs = M.jobs.filter(x=>x.id!==job.id); renderSummary(); renderTxActions();
+    }
+  }, 1500);
+  timers.push(t);
+}
+const jobBusy = type => M.jobs.some(j=>j.type===type && !['done','error'].includes(j.status) && $('#job-'+j.id) && !$('#job-'+j.id).classList.contains('notice'));
+const summarizing = ()=> M.jobs.some(j=>j.type==='summarize' && ['queued','running'].includes(j.status) && $('#job-'+j.id) && !$('#job-'+j.id).classList.contains('notice'));
+
+/* ---- transcript ---- */
+function thaiRatio(txt){ const t=(txt||'').replace(/[\s\d\p{P}]/gu,''); if(!t) return 0; return (t.match(/[\u0E00-\u0E7F]/g)||[]).length/t.length; }
+function renderTxActions(){
+  const box=$('#tx-actions'); if(!box) return;
+  if(!M.segments.length){ box.innerHTML=''; return; }
+  const hasTr = M.segments.some(s=>s.trans), busy = jobBusy('translate_tx');
+  const missing = hasTr ? M.segments.filter(s=>!s.trans && (s.text||'').trim()).length : 0;
+  const guess = M.meeting.trans_lang || (thaiRatio(M.segments.slice(0,40).map(s=>s.text).join(' ')) > .5 ? 'en' : 'th');
+  box.innerHTML = `${hasTr?`<span class="seltog" id="tx-view"><button data-v="orig">ต้นฉบับ</button><button data-v="both">คู่กัน</button><button data-v="trans">คำแปล</button></span>`:''}
+    <select id="tx-target" title="ภาษาที่จะแปลเป็น"><option value="th" ${guess==='th'?'selected':''}>แปลเป็นภาษาไทย</option><option value="en" ${guess==='en'?'selected':''}>แปลเป็นภาษาอังกฤษ</option></select>
+    <button class="btn sm" id="tx-tr" ${busy?'disabled':''}>${busy?'กำลังแปล...':!hasTr?'แปล':missing?`แปลต่อ (ขาด ${missing})`:'แปลใหม่'}</button>`;
+  $$('#tx-view button', box).forEach(b=>{ b.classList.toggle('on', b.dataset.v===txView); b.onclick=()=>{ txView=b.dataset.v; renderTranscript(); }; });
+  $('#tx-tr').onclick = async()=>{
+    const target=$('#tx-target').value, redo = hasTr && !missing && target===M.meeting.trans_lang;
+    if(redo && !confirm('แปลใหม่ทั้งหมด? (คำแปลเดิมจะถูกแทนที่)')) return;
+    try{ const r = await api(`/api/meetings/${M.meeting.id}/translate`,{method:'POST',body:{what:'transcript',target,redo}}); trackJob({id:r.job_id,type:'translate_tx',status:'queued',progress:0,message:'รอคิว...'}); renderTxActions(); }
+    catch(e){ toast(e.message); }
+  };
+}
+const SPK_COLORS=['#0A57A8','#1E7A4B','#C26A00','#5B3FB0','#B3261E','#0E7C86','#8A6D00','#9C2E7A'];
+function spkColor(name){ let h=0; for(const ch of String(name)) h=(h*31+ch.codePointAt(0))>>>0; return SPK_COLORS[h%SPK_COLORS.length]; }
+const isUnknownSpk = n => /^(ผู้พูด|Speaker)\s*\d+$/i.test(n||'');
+function speakerModal(mediaId, segId, cur){
+  const names=[...new Set([...(META.people||[]), ...M.segments.map(x=>x.speaker).filter(Boolean)])];
+  const n = cur ? M.segments.filter(x=>x.media_id===mediaId && x.speaker===cur).length : 0;
+  const md = modal(`<h2>${cur?`เปลี่ยนชื่อผู้พูด "${esc(cur)}"`:'ระบุผู้พูดบรรทัดนี้'}</h2>
+    <div class="field" style="margin-top:.75rem"><label>ชื่อผู้พูด</label><input id="sp-name" list="dl-spk" value="${cur && !isUnknownSpk(cur)?esc(cur):''}" placeholder="เช่น สมชาย"></div>
+    <datalist id="dl-spk">${names.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="row">${cur && n>1?`<button class="btn primary" id="sp-all">เปลี่ยนทุกบรรทัดของ "${esc(cur)}" (${n})</button>`:''}
+      <button class="btn ${cur && n>1?'':'primary'}" id="sp-one">เฉพาะบรรทัดนี้</button><button class="btn" data-close>ยกเลิก</button></div>`);
+  const inp=$('#sp-name',md); inp.focus(); inp.select();
+  const done = async(all)=>{
+    const name=inp.value.trim(); if(!name) return toast('กรุณาใส่ชื่อ');
+    try{
+      if(all){ const r=await api(`/api/media/${mediaId}/speaker`,{method:'PUT', body:{old:cur, new:name}}); toast(`เปลี่ยนแล้ว ${r.count} บรรทัด`); }
+      else{ await api('/api/segments/'+segId,{method:'PUT', body:{speaker:name}}); toast('บันทึกแล้ว'); }
+      md.remove(); reloadMeeting(['transcript']);
+    }catch(e){ toast(e.message); }
+  };
+  $('#sp-all',md) && ($('#sp-all',md).onclick=()=>done(true));
+  $('#sp-one',md).onclick=()=>done(false);
+  inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); done(cur && n>1); } };
+}
+function renderTranscript(){
+  const box = $('#transcript'); if(!box) return;
+  renderTxActions();
+  if(!M.media.length){ box.innerHTML = `<div class="empty small">ยังไม่มีไฟล์เสียง — อัดเสียงประชุม Teams หรืออัปโหลดไฟล์ด้านบน</div>`; return; }
+  box.innerHTML = M.media.map((md,i)=>{
+    const segs = M.segments.filter(s=>s.media_id===md.id);
+    const spks = [...new Set(segs.map(s=>s.speaker).filter(Boolean))];
+    return `<div class="media-head"><span class="name">${esc(md.filename)}${md.kind==='record'?' <span class="chip gray">อัดเสียง</span>':''}${md.uploaded_by?` <span class="by">อัปโหลดโดย ${esc(md.uploaded_by)}</span>`:''}</span>
+        ${md.duration?`<span class="chip gray">${fmtTs(md.duration)}</span>`:''}
+        <button class="btn sm" data-play="${md.id}">เล่น</button>
+        <button class="btn sm" data-retx="${md.id}" title="ถอดเสียงใหม่ (ข้อความที่แก้ไว้ของไฟล์นี้จะถูกแทนที่)">ถอดใหม่</button>
+        <button class="btn sm danger" data-delmedia="${md.id}">ลบ</button></div>
+      ${spks.length?`<div class="spk-legend">ผู้พูด: ${spks.map(n=>`<button data-spkren="${md.id}" data-name="${esc(n)}" style="--c:${spkColor(n)}" title="คลิกเพื่อเปลี่ยนชื่อ">${esc(n)}</button>`).join('')}${spks.some(isUnknownSpk)?'<span>— คลิกชื่อเพื่อเปลี่ยน "ผู้พูด 1" เป็นชื่อจริง</span>':''}</div>`:''}
+      ${segs.length? segs.map((s,i)=>`<div class="seg ${s.edited?'edited':''}" data-id="${s.id}">
+          <button class="ts" data-seek="${md.id}:${s.start}">${fmtTs(s.start)}</button>
+          <div class="body">${s.speaker && s.speaker!==segs[i-1]?.speaker ? `<button class="spk ${isUnknownSpk(s.speaker)?'unk':''}" style="--c:${spkColor(s.speaker)}" data-spk="${md.id}:${s.id}" data-name="${esc(s.speaker)}" title="คลิกเพื่อเปลี่ยนชื่อผู้พูด">${esc(s.speaker)}</button>`
+              : !s.speaker && spks.length ? `<button class="spk-add" data-spk="${md.id}:${s.id}" data-name="">+ ระบุผู้พูด</button>` : ''}${txView==='trans'
+              ? `<div class="tronly ${s.trans?'':'missing'}">${esc(s.trans || s.text)}</div>`
+              : `<textarea rows="1">${esc(s.text)}</textarea>${txView==='both' && s.trans?`<div class="tr">${esc(s.trans)}</div>`:''}`}</div>
+          <button class="x" title="ลบบรรทัดนี้">×</button></div>`).join('')
+        : `<div class="muted small" style="padding:.4rem 0">ยังไม่มีข้อความ (รอถอดเสียง หรือกด ถอดใหม่)</div>`}`;
+  }).join('');
+  $$('.seg textarea', box).forEach(ta=>{
+    autosize(ta); ta.dataset.orig = ta.value;
+    ta.oninput = ()=>autosize(ta);
+    ta.onblur = async()=>{
+      if(ta.value===ta.dataset.orig) return;
+      const id = ta.closest('.seg').dataset.id;
+      try{ await api('/api/segments/'+id,{method:'PUT',body:{text:ta.value}}); ta.dataset.orig=ta.value; ta.closest('.seg').classList.add('edited'); const s=M.segments.find(x=>x.id==id); if(s){ s.text=ta.value; s.edited=1; s.trans=null; } ta.parentElement.querySelector('.tr')?.remove(); toast('บันทึกการแก้ไขแล้ว',1500); }
+      catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message); }
+    };
+  });
+  $$('.seg .x', box).forEach(b=>b.onclick=async()=>{
+    const row=b.closest('.seg'); if(!confirm('ลบข้อความบรรทัดนี้?')) return;
+    await api('/api/segments/'+row.dataset.id,{method:'DELETE'}); M.segments=M.segments.filter(s=>s.id!=row.dataset.id); row.remove();
+  });
+  $$('[data-spk]', box).forEach(b=>b.onclick=()=>{ const [mid,sid]=b.dataset.spk.split(':'); speakerModal(+mid, +sid, b.dataset.name); });
+  $$('[data-spkren]', box).forEach(b=>b.onclick=()=>{ const mid=+b.dataset.spkren, n=b.dataset.name, seg=M.segments.find(x=>x.media_id===mid && x.speaker===n); if(seg) speakerModal(mid, seg.id, n); });
+  $$('[data-seek]', box).forEach(b=>b.onclick=()=>{ const [mid,t]=b.dataset.seek.split(':'); play(+mid, +t); });
+  $$('[data-play]', box).forEach(b=>b.onclick=()=>play(+b.dataset.play, 0));
+  $$('[data-retx]', box).forEach(b=>b.onclick=async()=>{
+    if(!confirm('ถอดเสียงไฟล์นี้ใหม่? ข้อความเดิมของไฟล์นี้ (รวมที่แก้ไว้) จะถูกแทนที่')) return;
+    const r = await api(`/api/media/${b.dataset.retx}/transcribe`,{method:'POST'}); trackJob({id:r.job_id,type:'transcribe',progress:0,message:'รอคิว...'});
+  });
+  $$('[data-delmedia]', box).forEach(b=>b.onclick=async()=>{
+    if(!confirm('ลบไฟล์เสียงนี้และข้อความที่ถอดได้?')) return;
+    await api('/api/media/'+b.dataset.delmedia,{method:'DELETE'}); toast('ลบแล้ว'); reloadMeeting(['transcript']);
+  });
+}
+function play(mediaId, t){
+  const p = $('#player'); p.hidden=false;
+  const src = `/api/media/${mediaId}/file`;
+  const go = ()=>{ try{ p.currentTime=t; }catch{} p.play().catch(()=>{}); };
+  if(p.dataset.mid!=String(mediaId)){ p.dataset.mid=mediaId; p.src=src; p.addEventListener('loadedmetadata', go, {once:true}); p.load(); }
+  else go();
+}
+
+/* ---- AI summary ---- */
+function renderSummary(){
+  const box=$('#summary'), act=$('#sum-actions'); if(!box) return;
+  const S = M.summary, busy = summarizing();
+  const hasContent = M.segments.length || (M.meeting.notes||'').trim() || (M.chat||[]).length;
+  const hasTr = !!(S && S.trans && S.trans_lang), trBusy = jobBusy('translate_sum');
+  if(!hasTr) sumLang = 'th';
+  act.innerHTML = editingSummary ? '' :
+    `${hasTr?`<span class="seltog" id="sum-lang"><button data-l="th">ไทย</button><button data-l="${S.trans_lang}">${S.trans_lang==='en'?'English':'ไทย (แปล)'}</button></span>`:''}
+     ${S?`<button class="btn sm" id="sum-tr" ${busy||trBusy?'disabled':''}>${trBusy?'กำลังแปล...':hasTr?'แปลใหม่':'แปลเป็น English'}</button>`:''}
+     ${S?`<button class="btn sm" id="sum-edit" ${busy?'disabled':''}>แก้ไข</button>`:''}
+     <button class="btn sm ${S?'':'primary'}" id="sum-gen" ${busy||!hasContent?'disabled':''}>${S?'สร้างสรุปใหม่':'สร้างสรุป'}</button>`;
+  $('#sum-gen')?.addEventListener('click', genSummary);
+  $('#sum-edit')?.addEventListener('click', ()=>{ sumLang='th'; editingSummary=true; renderSummary(); renderItems(); });
+  $$('#sum-lang button').forEach(b=>{ b.classList.toggle('on', b.dataset.l===sumLang); b.onclick=()=>{ sumLang=b.dataset.l; renderSummary(); renderItems(); }; });
+  $('#sum-tr')?.addEventListener('click', async()=>{
+    try{ const r = await api(`/api/meetings/${M.meeting.id}/translate`,{method:'POST',body:{what:'summary',target:'en'}}); trackJob({id:r.job_id,type:'translate_sum',status:'queued',progress:0,message:'รอคิว...',param:'en'}); renderSummary(); }
+    catch(e){ toast(e.message); }
+  });
+  // ลิงก์ส่งออกตามภาษาที่เลือก
+  $$('#more a[data-exp]').forEach(a=>{ const q=a.dataset.exp; a.href = `/api/meetings/${M.meeting.id}/export/${q}${q.includes('?')?'&':'?'}lang=${sumLang}`; a.onclick=e=>{ e.preventDefault(); downloadExport(a.href); }; });
+  if(busy){ box.innerHTML = '<div class="empty">AI กำลังสรุปการประชุม... (ดูความคืบหน้าฝั่งซ้าย)</div>'; return; }
+  if(trBusy && sumLang!=='th'){ sumLang='th'; }
+  if(!S){ box.innerHTML = `<div class="empty">${hasContent?'กด "สร้างสรุป" ให้ AI สรุปประเด็น การตัดสินใจ และงานที่ต้องทำ':'อัดเสียงประชุมแล้ว จะสร้างสรุปด้วย AI ได้'}</div>`; return; }
+  if(editingSummary) return renderSummaryEditor(S.data);
+  const en = sumLang!=='th' && hasTr;
+  const d = en ? S.trans.summary : S.data, ul = arr => arr.length?`<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<div class="muted small">-</div>';
+  const H = en && sumLang==='en' ? ['Overview','Discussion','Decisions','Open issues for the next meeting'] : ['สรุปภาพรวม','ประเด็นที่หารือ','ข้อสรุป / การตัดสินใจ','ประเด็นค้างที่ต้องติดตามครั้งหน้า'];
+  box.innerHTML = `
+    <div class="stamp">${en?'คำแปลจากสรุปภาษาไทย (ถ้าแก้สรุปหรือสร้างใหม่ ต้องกดแปลใหม่), ':''}${fmtDate(S.updated_at)}</div>
+    ${en && S.trans.title?`<div class="disc-title" style="margin-top:.5rem">${esc(S.trans.title)}</div>`:''}
+    <h3>${H[0]}</h3>${ul(d.overview)}
+    <h3>${H[1]}</h3>${d.discussions.length? d.discussions.map((x,i)=>`<div class="disc-title">${i+1}. ${esc(x.agenda)}</div>${ul(x.points)}`).join('') : '<div class="muted small">-</div>'}
+    <h3>${H[2]}</h3>${ul(d.decisions)}
+    <h3>${H[3]}</h3>${ul(d.follow_ups)}`;
+}
+async function genSummary(){
+  if(M.summary?.edited && !confirm('สรุปนี้ถูกแก้ไขด้วยมือแล้ว การสร้างใหม่จะเขียนทับ ต้องการทำต่อไหม?\n(Action items ที่เปลี่ยนสถานะแล้วหรือเพิ่มเองจะยังอยู่)')) return;
+  // บันทึกโน้ตที่ยังไม่ได้กดบันทึกก่อน
+  const ta=$('#notes'); if(ta && ta.value!==M.meeting.notes){ await api('/api/meetings/'+M.meeting.id,{method:'PUT',body:{notes:ta.value}}); M.meeting.notes=ta.value; }
+  try{ const r = await api(`/api/meetings/${M.meeting.id}/summarize`,{method:'POST'}); trackJob({id:r.job_id,type:'summarize',status:'queued',progress:0,message:'รอคิว...'}); }
+  catch(e){ toast(e.message); }
+}
+function renderSummaryEditor(d){
+  const box=$('#summary');
+  const discHtml = x=>`<div class="disc card" style="padding:.6rem;margin-bottom:.5rem"><div class="row"><input class="d-agenda" value="${esc(x.agenda)}" placeholder="ชื่อวาระ" style="flex:1"><button type="button" class="btn sm danger d-del">ลบ</button></div>
+     <textarea class="d-points" rows="3" style="margin-top:.4rem" placeholder="ประเด็น (หนึ่งบรรทัดต่อหนึ่งข้อ)">${esc(x.points.join('\n'))}</textarea></div>`;
+  box.innerHTML = `<p class="muted small" style="margin-top:0">หนึ่งบรรทัดต่อหนึ่งข้อ ส่วน Action items แก้ไขได้ในตารางด้านล่าง</p>
+    <label>สรุปภาพรวม</label><textarea id="e-ov" rows="4">${esc(d.overview.join('\n'))}</textarea>
+    <label style="margin-top:.75rem">ประเด็นที่หารือ</label><div id="e-disc">${d.discussions.map(discHtml).join('')}</div>
+    <button type="button" class="btn sm" id="e-add">+ เพิ่มวาระ</button>
+    <label style="margin-top:.75rem">ข้อสรุป / การตัดสินใจ</label><textarea id="e-dec" rows="4">${esc(d.decisions.join('\n'))}</textarea>
+    <label style="margin-top:.75rem">ประเด็นค้างที่ต้องติดตาม</label><textarea id="e-fu" rows="3">${esc(d.follow_ups.join('\n'))}</textarea>
+    <div class="row" style="margin-top:.75rem"><button class="btn primary" id="e-save">บันทึกสรุป</button><button class="btn" id="e-cancel">ยกเลิก</button></div>`;
+  const bindDel=()=>$$('.d-del',box).forEach(b=>b.onclick=()=>b.closest('.disc').remove());
+  bindDel(); $$('textarea',box).forEach(t=>{ autosize(t); t.oninput=()=>autosize(t); });
+  $('#e-add').onclick=()=>{ $('#e-disc').insertAdjacentHTML('beforeend', discHtml({agenda:'',points:[]})); bindDel(); };
+  $('#e-cancel').onclick=()=>{ editingSummary=false; renderSummary(); };
+  $('#e-save').onclick=async()=>{
+    const data={ overview:lines($('#e-ov').value), decisions:lines($('#e-dec').value), follow_ups:lines($('#e-fu').value),
+      discussions:$$('.disc',box).map(el=>({agenda:$('.d-agenda',el).value.trim()||'เรื่องอื่นๆ', points:lines($('.d-points',el).value)})),
+      action_items:M.summary?.data?.action_items||[] };
+    try{ await api(`/api/meetings/${M.meeting.id}/summary`,{method:'PUT',body:{data}}); editingSummary=false; toast('บันทึกสรุปแล้ว'); await reloadMeeting(['summary']); }
+    catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message); }
+  };
+}
+
+/* ---- action items (ในหน้าการประชุม) ---- */
+function itemTrans(a){
+  const S = M && M.summary;
+  if(!S || !S.trans || sumLang==='th') return '';
+  const t = (S.trans.items||{})[String(a.id)];
+  return t && t.src===a.task && t.task ? `<div class="ai-tr">${esc(t.task)}${t.due && t.due!==a.due?` (${esc(t.due)})`:''}</div>` : '';
+}
+function itemRow(a, withMeeting=false){
+  return `<div class="ai-row" data-id="${a.id}">
+    <div class="task"><input data-f="task" value="${esc(a.task)}">${withMeeting?'':itemTrans(a)}${withMeeting?`<div class="src"><a href="#/m/${a.meeting_id}">${esc(a.meeting_title)}</a>, ${fmtDate(a.meeting_start)}</div>`:''}</div>
+    <input data-f="owner" list="dl-people" value="${esc(a.owner)}" placeholder="ผู้รับผิดชอบ">
+    <input data-f="due" value="${esc(a.due)}" placeholder="กำหนดเสร็จ">
+    ${statusSelect(a.status,'data-f="status"')}
+    ${withMeeting?`<div class="src">${a.source==='ai'?'จาก AI':'เพิ่มเอง'}</div>`:''}
+    <button class="btn sm ghost" data-del title="ลบงาน">ลบ</button></div>`;
+}
+function bindItemRows(box, onChange){
+  $$('.ai-row[data-id]', box).forEach(row=>{
+    const id=row.dataset.id;
+    $$('[data-f]', row).forEach(inp=>{
+      inp.dataset.orig = inp.value;
+      inp.onchange = async()=>{
+        if(inp.value===inp.dataset.orig) return;
+        if(inp.tagName==='SELECT') inp.className='st-'+inp.value;
+        try{ await api('/api/action-items/'+id,{method:'PUT',body:{[inp.dataset.f]:inp.value}}); inp.dataset.orig=inp.value; toast('บันทึกแล้ว',1200); onChange?.(); }
+        catch(e){ toast(e.message); inp.value=inp.dataset.orig; }
+      };
+    });
+    $('[data-del]',row).onclick=async()=>{ if(!confirm('ลบงานนี้?')) return; await api('/api/action-items/'+id,{method:'DELETE'}); row.remove(); onChange?.(); };
+  });
+}
+function renderItems(){
+  const box=$('#items'); if(!box) return;
+  if(!M.action_items.length){ box.innerHTML='<div class="muted small">ยังไม่มีงาน — AI จะดึงจากการประชุมให้เมื่อสร้างสรุป หรือกด "+ เพิ่มงาน"</div>'; return; }
+  box.innerHTML = `<div class="ai-row ai-head"><div>งาน</div><div>ผู้รับผิดชอบ</div><div>กำหนดเสร็จ</div><div>สถานะ</div><div></div></div>` + M.action_items.map(a=>itemRow(a)).join('');
+  bindItemRows(box, ()=>reloadMeeting(['items']));
+}
+function addItemPrompt(){
+  const md = modal(`<h2>เพิ่มงาน (Action item)</h2>
+    <div class="field" style="margin-top:.75rem"><label>งาน *</label><input id="n-task"></div>
+    <div class="grid2"><div class="field"><label>ผู้รับผิดชอบ</label><input id="n-owner" list="dl-people" placeholder="${NA}"></div>
+    <div class="field"><label>กำหนดเสร็จ</label><input id="n-due" placeholder="${NA}"></div></div>
+    <div class="row"><button class="btn primary" id="n-save">เพิ่มงาน</button><button class="btn" data-close>ยกเลิก</button></div>`);
+  $('#n-task',md).focus();
+  $('#n-save',md).onclick=async()=>{
+    const task=$('#n-task',md).value.trim(); if(!task) return toast('กรุณาใส่รายละเอียดงาน');
+    await api('/api/action-items',{method:'POST',body:{meeting_id:M.meeting.id, task, owner:$('#n-owner',md).value||NA, due:$('#n-due',md).value||NA}});
+    md.remove(); toast('เพิ่มงานแล้ว'); reloadMeeting(['items']);
+  };
+}
+
+function lastLang(){ try{ return localStorage.getItem('mn_lang') || 'th'; }catch{ return 'th'; } }
+
+/* ---- ไอคอน ---- */
+const _sv = (p, fill) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="${fill?'currentColor':'none'}" stroke="${fill?'none':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  mic: _sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  micOff: _sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>'),
+  cam: _sv('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/>'),
+  camOff: _sv('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3zM3 3l18 18"/>'),
+  screen: _sv('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 10l3-3 3 3M12 7v6"/>'),
+  rec: _sv('<circle cx="12" cy="12" r="6"/>', true),
+  stop: _sv('<rect x="7" y="7" width="10" height="10" rx="1.5"/>', true),
+  leave: _sv('<path d="M15 12H4M8 8l-4 4 4 4M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/>'),
+  expand: _sv('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  shrink: _sv('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
+  pin: _sv('<path d="M12 16v6M8 3h8l-1.5 6L18 12.5V15H6v-2.5L9.5 9z"/>'),
+  pencil: _sv('<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>'),
+  trash: _sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
+  chat: _sv('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+  doc: _sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/>'),
+  history: _sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>'),
+  link: _sv('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+};
+function pref(k, d){ try{ const v=localStorage.getItem(k); return v===null ? d : v==='1'; }catch{ return d; } }
+function setPref(k, v){ try{ localStorage.setItem(k, v?'1':'0'); }catch{} }
+
+/* ════════════ ข้อความสดระหว่างอัด ════════════
+   1) ระบบถอดเสียงในเบราว์เซอร์ (Edge/Chrome) — ข้อความขึ้นทีละคำทันทีขณะพูด ฟรี ใช้กับไมค์ของเครื่องนี้
+   2) ส่งเสียงทีละช่วงสั้นไปถอดที่เซิร์ฟเวอร์ — ใช้กับเสียงจาก Teams (เสียงคนอื่น) หรือเมื่อเบราว์เซอร์ไม่รองรับข้อ 1
+   เป็นข้อความชั่วคราว: บทถอดเสียงจริงยังมาจากการถอดไฟล์เต็มหลังหยุดอัด (แม่นกว่า + มีชื่อผู้พูด) */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const CAP_WORKLET = `class C extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.a=0;this.s=0;this.k=0;this.buf=new Float32Array(1600);this.n=0;this.e=0}
+process(ins){const ch=ins[0];if(!ch||!ch[0])return true;const c=ch[0];
+for(let i=0;i<c.length;i++){this.s+=c[i];this.k++;this.a+=1;if(this.a>=this.r){this.a-=this.r;const v=this.s/this.k;this.s=0;this.k=0;this.buf[this.n++]=v;this.e+=v*v;
+if(this.n===1600){this.port.postMessage({pcm:this.buf.slice(0),rms:Math.sqrt(this.e/1600)});this.n=0;this.e=0}}}return true}}
+registerProcessor('cap',C);`;
+const LIVE = {MAX:80, MIN:12, SIL:5, PRE:3, STEP:15};   // หน่วย 100 ms: ยาวสุด 8 วิ, สั้นสุด 1.2 วิ, ส่งถอดระหว่างพูดทุก 1.5 วิ, เงียบ 0.4 วิ = จบประโยค
+let liveCap = null;
+const liveOn = ()=> pref('mn_live', true);
+function liveLangInit(){
+  if(M?.meeting?.language==='en') return 'en';
+  try{ return localStorage.getItem('mn_live_lang')==='en' ? 'en' : 'th'; }catch{ return 'th'; }
+}
+const srLang = l => l==='en' ? 'en-US' : 'th-TH';
+const needsThai = t => !!t && !/[\u0E00-\u0E7F]/.test(t) && (t.match(/[A-Za-z]{2,}/g)||[]).length>=2;
+
+/* ---- หน้าต่างข้อความ: เปิด/ใช้ของเดิมถ้าเป็นการประชุมเดียวกัน ---- */
+function liveOpen(mid, label){
+  if(liveCap && liveCap.mid===mid && !liveCap.ended) return liveCap;
+  stopLiveCaption(true);
+  liveCap = {mid, label:label||'', lines:[], interim:{}, seq:0, ended:false, status:'', engines:[], lang:liveLangInit()};
+  renderLivePanel();
+  return liveCap;
+}
+function liveAdd(L, who, t, text, opt={}){
+  if(!text) return null;
+  const line={seq:++L.seq, t, who, text, cid:opt.cid};
+  L.lines.push(line);
+  if(L.lines.length>500) L.lines.splice(0, L.lines.length-500);
+  if(needsThai(text)){ line.tr='pending'; trQueue(L, line); }   // พูดอังกฤษ → แสดงข้อความทันที แล้วแปลไทยตามมาทีหลัง
+  liveRenderLines();
+  return line;
+}
+/* คิวแปล: แยกจากการถอดเสียง ไม่ทำให้ซับรอ — รวมหลายประโยคแปลในครั้งเดียว ส่งทีละคำขอ */
+function trQueue(L, line){ (L.trq = L.trq || []).push(line); trPump(L); }
+async function trPump(L){
+  if(L.trBusy || !L.trq?.length) return;
+  const wait = (L.trUntil||0) - Date.now();
+  if(wait>0){ clearTimeout(L.trT); L.trT=setTimeout(()=>trPump(L), wait); return; }
+  L.trBusy = true;
+  await new Promise(r=>setTimeout(r, 400));                 // รอให้มีประโยคอื่นเข้ามารวมด้วยแป๊บหนึ่ง
+  const batch = L.trq.splice(0, 8);
+  try{
+    const r = await fetch('/api/live-translate', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({texts:batch.map(l=>l.text)})});
+    const j = await r.json().catch(()=>({}));
+    if(r.status===429){ L.trq.unshift(...batch); L.trUntil = Date.now()+3000; }
+    else batch.forEach((l,i)=>{ const th=r.ok && j.ths ? j.ths[i] : ''; l.tr = th || 'fail'; });
+  }catch{ L.trq.unshift(...batch); L.trUntil = Date.now()+3000; }
+  L.trBusy = false;
+  liveRenderLines(); trPump(L);
+}
+function setLiveLang(lang){
+  const L=liveCap; if(!L || L.lang===lang) return;
+  L.lang=lang; try{ localStorage.setItem('mn_live_lang', lang); }catch{}
+  L.engines.forEach(e=>e.setLang?.(srLang(lang)));
+  toast(lang==='en' ? 'ฟังเป็นภาษาอังกฤษ แล้วแปลเป็นไทยให้ใต้แต่ละประโยค' : 'ฟังเป็นภาษาไทย', 2500);
+  renderLivePanel();
+}
+function liveSetInterim(L, who, t, text, key){
+  key = key || who || '_';
+  if(text) L.interim[key] = {who, t, text}; else delete L.interim[key];
+  liveRenderLines();
+}
+function liveStatus(L, msg, key='gen'){       // แยกสถานะตามแหล่ง ไม่ให้ข้อความเตือนของอีกแหล่งถูกลบทิ้ง
+  L.st = L.st || {};
+  if((L.st[key]||'')===msg) return;
+  L.st[key]=msg; L.status = Object.values(L.st).filter(Boolean).join(' · '); liveRenderLines();
+}
+
+/* ---- engine 1: ถอดเสียงในเบราว์เซอร์ (real time ทีละคำ) ---- */
+function speechEngine({lang, onText, onStatus}){
+  if(!SpeechRec) return null;
+  let sr=null, on=true, stopped=false, fails=0;
+  const start=()=>{
+    if(stopped || !on || sr) return;
+    sr = new SpeechRec(); sr.lang=lang; sr.continuous=true; sr.interimResults=true; sr.maxAlternatives=1;
+    sr.onresult = e=>{
+      let interim='';
+      for(let i=e.resultIndex; i<e.results.length; i++){
+        const r=e.results[i], tx=(r[0]?.transcript||'').trim(); if(!tx) continue;
+        if(r.isFinal) onText(tx, true); else interim += tx+' ';
+      }
+      onText(interim.trim(), false); fails=0; onStatus('');
+    };
+    sr.onerror = e=>{
+      if(e.error==='no-speech' || e.error==='aborted') return;
+      if(e.error==='not-allowed' || e.error==='service-not-allowed'){ stopped=true; onStatus('เบราว์เซอร์ไม่อนุญาตให้ใช้ระบบถอดเสียง — ข้อความจะมาหลังหยุดอัดแทน'); }
+      else if(e.error==='language-not-supported'){ stopped=true; onStatus('เบราว์เซอร์นี้ไม่รองรับภาษานี้สำหรับข้อความสด'); }
+      else if(e.error==='network'){ fails++; onStatus('ระบบถอดเสียงของเบราว์เซอร์ต้องออกอินเทอร์เน็ตได้ — กำลังลองใหม่...'); }
+      else{ fails++; }
+    };
+    sr.onend = ()=>{ sr=null; onText('', false); if(!stopped && on) setTimeout(start, Math.min(300*(fails+1), 5000)); };   // หยุดเองทุก ~1 นาที → เริ่มใหม่
+    try{ sr.start(); }catch{ sr=null; }
+  };
+  start();
+  return {
+    setOn(v){ on=v; if(!v){ try{ sr?.abort(); }catch{} onText('', false); } else start(); },
+    setLang(l){ if(l===lang) return; lang=l; try{ sr?.abort(); }catch{} },   // หยุดแล้วเริ่มใหม่ด้วยภาษาใหม่ (onend)
+    stop(){ stopped=true; try{ sr?.abort(); }catch{} },
+  };
+}
+function addSpeechEngine(L, who, elapsed){
+  const eng = speechEngine({lang:srLang(L.lang),
+    onText:(text, final)=>{ if(L.ended) return; const t=elapsed(); final ? (liveSetInterim(L, who, t, ''), liveAdd(L, who, t, text)) : liveSetInterim(L, who, t, text); },
+    onStatus:msg=>liveStatus(L, msg, 'speech')});
+  if(eng) L.engines.push(eng);
+  return eng;
+}
+
+/* ---- engine 2: ตัดเสียงเป็นช่วงสั้น ส่งไปถอดที่เซิร์ฟเวอร์ (ใช้กับเสียงจาก Teams) ---- */
+async function addChunkEngine(L, {ctx, nodes, elapsed, paused, who}){
+  if(!META.live) return null;
+  const E = {L, who, elapsed, paused:paused||(()=>false), queue:[], inflight:0, cur:null, pre:[], noise:.004, busyUntil:0, stopped:false, sent:0, got:0, empty:0, uid:0};
+  try{
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([CAP_WORKLET], {type:'text/javascript'})));
+    E.node = new AudioWorkletNode(ctx, 'cap', {numberOfInputs:1, numberOfOutputs:0, channelCount:1, channelCountMode:'explicit'});
+    nodes.filter(Boolean).forEach(n=>n.connect(E.node));
+    E.node.port.onmessage = e=>chunkFrame(E, e.data.pcm, e.data.rms);
+  }catch(e){ console.warn('live chunk', e); return null; }
+  E.stop = ()=>{ if(E.cur) chunkCut(E); E.stopped=true; try{ E.node.disconnect(); }catch{} };
+  E.setOn = ()=>{};
+  L.engines.push(E);
+  return E;
+}
+function chunkFrame(E, pcm, rms){
+  if(E.stopped || E.paused()) return;
+  if(rms < E.noise*1.5) E.noise = Math.max(.0002, E.noise*.95 + rms*.05); else E.noise = Math.min(.02, E.noise*1.002);
+  const voiced = rms > Math.max(.0015, E.noise*2.5), t = E.elapsed() - .1;
+  if(!E.cur){
+    E.pre.push(pcm); if(E.pre.length>LIVE.PRE) E.pre.shift();
+    if(!voiced) return;
+    E.cur = {id:++E.uid, frames:[...E.pre], t:Math.max(0, t - E.pre.length*.1), voiced:0, sil:0, sentLen:0, text:''}; E.pre=[];
+  }
+  const c=E.cur; c.frames.push(pcm);
+  if(voiced){ c.voiced++; c.sil=0; } else c.sil++;
+  if((c.sil>=LIVE.SIL && c.frames.length>=LIVE.MIN) || c.frames.length>=LIVE.MAX) chunkCut(E);
+  else if(c.sil>=LIVE.SIL*2 && c.voiced<3){ E.cur=null; liveSetInterim(E.L, E.who, 0, '', E.who+'#'+c.id); }
+  if(c===E.cur && c.voiced){
+    if(!c.text) liveSetInterim(E.L, E.who, c.t, '…', E.who+'#'+c.id);                    // จุดบอกว่ามีคนกำลังพูด
+    if(META.live_interim!==false && c.frames.length - c.sentLen >= LIVE.STEP) chunkInterim(E, c);     // ไม่ต้องรอคนพูดหยุด: ถอดส่วนที่พูดไปแล้วเป็นระยะ
+  }
+}
+/* ถอดระหว่างพูด: ส่งเสียงตั้งแต่ต้นประโยคถึงตอนนี้ แสดงเป็นข้อความชั่วคราว แล้วถูกแทนด้วยผลสุดท้ายเมื่อพูดจบ */
+async function chunkInterim(E, c){
+  if(E.interimBusy || Date.now()<E.busyUntil || E.noInterim) return;
+  E.interimBusy=true; c.sentLen=c.frames.length;
+  const fd=new FormData(); fd.append('file', wavBlob(c.frames), 'live.wav'); fd.append('t', c.t.toFixed(1)); fd.append('interim', '1');
+  fd.append('prev', E.L.lines.filter(l=>l.who===E.who).slice(-2).map(l=>l.text).join(' '));
+  try{
+    const r = await fetch('/api/live/'+E.L.mid, {method:'POST', body:fd});
+    const j = await r.json().catch(()=>({}));
+    if(r.status===429){ E.busyUntil=Date.now()+4000; }
+    else if(r.ok && j.text && !c.final){ c.text=j.text; liveSetInterim(E.L, E.who, c.t, j.text, E.who+'#'+c.id); }
+  }catch{}
+  E.interimBusy=false;
+}
+function chunkCut(E){
+  const c=E.cur; E.cur=null; if(!c) return; c.done=true; if(c.voiced<3){ liveSetInterim(E.L, E.who, 0, '', E.who+'#'+c.id); return; }
+  E.queue.push({t:c.t, frames:c.frames, utts:[c]}); chunkPump(E);
+}
+function wavBlob(frames){
+  const n=frames.reduce((a,f)=>a+f.length,0), b=new ArrayBuffer(44+n*2), v=new DataView(b);
+  let pk=0; for(const f of frames) for(let i=0;i<f.length;i++){ const a=Math.abs(f[i]); if(a>pk) pk=a; }
+  const gain = Math.min(20, .9/Math.max(pk, 1e-4));
+  const w=(o,s)=>[...s].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,16000,true); v.setUint32(28,32000,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  let o=44; for(const f of frames) for(let i=0;i<f.length;i++,o+=2){ const x=Math.max(-1,Math.min(1,f[i]*gain)); v.setInt16(o, x<0?x*0x8000:x*0x7fff, true); }
+  return new Blob([b], {type:'audio/wav'});
+}
+const r_done = (job, E)=> !E.queue.includes(job);   // ไม่ได้ถูกส่งกลับเข้าคิว (สำเร็จหรือล้มเหลวถาวร)
+async function chunkPump(E){
+  const L=E.L;
+  if(E.inflight>=3 || !E.queue.length) return;
+  const wait=E.busyUntil-Date.now();
+  if(wait>0){ clearTimeout(E.retryT); E.retryT=setTimeout(()=>chunkPump(E), wait); return; }
+  let job=E.queue.shift();
+  while(E.queue.length && job.frames.length + E.queue[0].frames.length <= 150){ const nx=E.queue.shift(); job={t:job.t, frames:job.frames.concat(nx.frames), utts:job.utts.concat(nx.utts)}; }
+  E.inflight++;
+  const prev = L.lines.filter(l=>l.who===E.who).slice(-3).map(l=>l.text).join(' ');
+  const fd=new FormData(); fd.append('file', wavBlob(job.frames), 'live.wav'); fd.append('t', job.t.toFixed(1)); fd.append('prev', prev);
+  try{
+    const r = await fetch('/api/live/'+L.mid, {method:'POST', body:fd});
+    const j = await r.json().catch(()=>({}));
+    E.sent++;
+    if(r.status===429){ E.busyUntil=Date.now()+4000; E.queue.unshift(job); liveStatus(L, 'เสียงจากประชุม: ตัวถอดเสียงไม่ว่างชั่วคราว ข้อความจะช้าลงสักครู่', 'chunk'); }
+    else if(!r.ok) liveStatus(L, 'เสียงจากประชุม: '+(j.detail || ('ถอดไม่สำเร็จ ('+r.status+')')), 'chunk');
+    else if(j.text){ E.got++; liveAdd(L, E.who, job.t, j.text); liveStatus(L, '', 'chunk'); }
+    else{ E.empty++; if(E.empty>=4 && !E.got) liveStatus(L, `เสียงจากประชุม: ส่งไปถอดแล้ว ${E.sent} ช่วงแต่ยังไม่ได้ข้อความ — ดูบรรทัด [ข้อความสด] ในหน้าต่าง PowerShell ของเซิร์ฟเวอร์`, 'chunk'); }
+  }catch(e){ E.queue.unshift(job); E.busyUntil=Date.now()+3000; liveStatus(L, 'เสียงจากประชุม: ต่อเซิร์ฟเวอร์ไม่ได้ กำลังลองใหม่...', 'chunk'); }
+  E.inflight--;
+  if(r_done(job, E)) job.utts.forEach(u=>{ u.final=true; liveSetInterim(L, E.who, 0, '', E.who+'#'+u.id); });
+  L.lines.sort((a,b)=>a.t-b.t); liveRenderLines(); chunkPump(E);
+}
+
+/* ---- เริ่ม/หยุด ตามโหมดการอัด ---- */
+async function startLiveCaption(mode, opt){
+  if(!liveOn()) return null;
+  const L = liveOpen(opt.mid, '');
+  if(mode==='system'){                          // Teams: เสียงเรา real time + เสียงคนอื่นส่งถอดเป็นช่วง
+    const sp = opt.micOn ? addSpeechEngine(L, ME, opt.elapsed) : null;
+    L.mySpeech = sp;
+    await addChunkEngine(L, {ctx:opt.ctx, nodes: SpeechRec ? [opt.sysNode] : [opt.sysNode, opt.micNode], elapsed:opt.elapsed, paused:opt.paused, who:'ในประชุม'});
+  }
+  if(!L.engines.length) liveStatus(L, 'เบราว์เซอร์นี้แสดงข้อความสดไม่ได้ — ใช้ Edge หรือ Chrome');
+  return L;
+}
+function liveMyMic(on){          // ปิด/เปิดไมค์ระหว่างอัด Teams → หยุด/เริ่มถอดเสียงเรา
+  const L=liveCap; if(!L || L.ended) return;
+  if(L.mySpeech) L.mySpeech.setOn(on);
+  else if(on && rec?.mode==='system') L.mySpeech = addSpeechEngine(L, ME, recElapsed);
+}
+function stopLiveCaption(remove){
+  const L=liveCap; if(!L) return;
+  if(!L.ended){ L.engines.forEach(e=>{ try{ e.stop(); }catch{} }); L.ended=true; L.interim={}; }
+  if(remove){ liveCap=null; $('#live-cap')?.remove(); try{ L.pip?.close(); }catch{} return; }
+  renderLivePanel();
+}
+
+/* ---- หน้าต่างข้อความ (ในหน้าเว็บ + หน้าต่างลอยทับแอปอื่นได้) ---- */
+const LIVE_CSS = `.lc-h{display:flex;align-items:center;gap:.4rem;padding:.45rem .6rem;border-bottom:1px solid rgba(255,255,255,.12);font-weight:600;font-size:.88rem}
+.lc-h .live{display:inline-flex;align-items:center;gap:.3rem;color:#FF8A80}.lc-h .live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:lcb 1.2s infinite}
+@keyframes lcb{50%{opacity:.25}} .lc-h .sp{flex:1} .lc-h button{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:5px;padding:.2rem .55rem;font:inherit;font-size:.78rem;cursor:pointer}
+.lc-h button:hover{background:rgba(255,255,255,.22)}
+.lc-b{flex:1;overflow-y:auto;padding:.5rem .7rem;display:flex;flex-direction:column;gap:.35rem;font-size:1.05rem;line-height:1.55}
+.lc-l{display:flex;gap:.5rem}.lc-l .ts{color:#8FA3B6;font-size:.75rem;padding-top:.22rem;font-variant-numeric:tabular-nums;flex:none}
+.lc-l .who{font-weight:700;margin-right:.35rem}
+.lc-l.int .tx{color:#B8C6D3}.lc-l.int .tx::after{content:"▍";animation:lcb 1s infinite;margin-left:2px;color:#8FA3B6}
+.lc-s{padding:.3rem .7rem;font-size:.75rem;color:#FFCC80;border-top:1px solid rgba(255,255,255,.1)}
+.lc-e{margin:auto;color:#8FA3B6;font-size:.85rem;text-align:center}
+.lc-tr{display:block;color:#FFE08A;font-size:.98rem;margin-top:.1rem}.lc-tr::before{content:"แปล ";font-size:.68rem;color:#C9A94A;font-weight:700;letter-spacing:.03em}
+.lc-tr.pend{color:#8FA3B6;font-style:italic}.lc-tr.pend::before{content:""}
+.lc-lang{display:inline-flex;border:1px solid rgba(255,255,255,.25);border-radius:6px;overflow:hidden}
+.lc-h .lc-lang button{border-radius:0;background:transparent;padding:.15rem .5rem}.lc-h .lc-lang button.on{background:#2B6CB0;color:#fff}`;
+const WHO_COLORS=['#7FB7FF','#7EE0A4','#FFC266','#C9A7FF','#FF9E9E','#6FE0E8','#F2D16B','#F59BD5'];
+function whoColor(n){ let h=0; for(const ch of String(n)) h=(h*31+ch.codePointAt(0))>>>0; return WHO_COLORS[h%WHO_COLORS.length]; }
+function liveLinesHtml(L){
+  const tr=l=> !l.tr ? '' : l.tr==='pending' ? '<span class="lc-tr pend">กำลังแปลเป็นไทย...</span>' : l.tr==='fail' ? '' : `<span class="lc-tr">${esc(l.tr)}</span>`;
+  const row=(l, cls)=>`<div class="lc-l ${cls}"><span class="ts">${fmtTs(l.t)}</span><span class="tx">${l.who?`<span class="who" style="color:${whoColor(l.who)}">${esc(l.who)}</span>`:''}${esc(l.text)}${tr(l)}</span></div>`;
+  const ints=Object.values(L.interim||{});
+  if(!L.lines.length && !ints.length) return `<div class="lc-e">${L.ended?'หยุดอัดแล้ว':'รอเสียงพูด... ข้อความจะขึ้นทีละคำขณะพูด'}</div>`;
+  return L.lines.map(l=>row(l,'')).join('') + ints.map(l=>row(l,'int')).join('');
+}
+function liveHeadHtml(L, inPip){
+  return `<span class="${L.ended?'':'live'}">${L.ended?'ข้อความสด (หยุดแล้ว)':'ข้อความสด'}</span>${L.label?`<span style="opacity:.7;font-weight:400">${esc(L.label)}</span>`:''}<span class="sp"></span>
+    ${!L.ended && SpeechRec ? `<span class="lc-lang" title="ภาษาที่คุณพูด — เลือก English แล้วระบบจะแปลเป็นไทยให้"><button data-lang="th" class="${L.lang==='th'?'on':''}">ไทย</button><button data-lang="en" class="${L.lang==='en'?'on':''}">EN→ไทย</button></span>` : ''}
+    ${!inPip && window.documentPictureInPicture && !L.pip?'<button data-lc="pip" title="เปิดหน้าต่างเล็กลอยทับแอปอื่น เช่น Teams">หน้าต่างลอย</button>':''}
+    ${inPip?'':`<button data-lc="min">${L.min?'ขยาย':'ย่อ'}</button>`}${L.ended && !inPip?'<button data-lc="x">ปิด</button>':''}`;
+}
+function renderLivePanel(){
+  const L=liveCap; if(!L) return;
+  let el=$('#live-cap');
+  if(!el){ el=document.createElement('div'); el.id='live-cap'; (document.fullscreenElement?.id==='room' ? document.fullscreenElement : document.body).appendChild(el); }
+  el.classList.toggle('min', !!L.min);
+  el.innerHTML = `<style>${LIVE_CSS}</style><div class="lc-h">${liveHeadHtml(L,false)}</div><div class="lc-b" id="lc-b"></div><div class="lc-s" id="lc-s" hidden></div>`;
+  $$('[data-lang]', el).forEach(b=>b.onclick=()=>setLiveLang(b.dataset.lang));
+  $$('[data-lc]', el).forEach(b=>b.onclick=()=>{
+    const a=b.dataset.lc;
+    if(a==='min'){ L.min=!L.min; renderLivePanel(); }
+    else if(a==='x'){ stopLiveCaption(true); }
+    else if(a==='pip') openLivePip(L);
+  });
+  liveRenderLines(true);
+}
+function liveRenderLines(force){
+  const L=liveCap; if(!L) return;
+  if(!force){ if(L.raf) return; L.raf=requestAnimationFrame(()=>{ L.raf=0; liveRenderLines(true); }); return; }
+  const paint=(doc, inPip)=>{
+    const b=doc.getElementById(inPip?'pb':'lc-b'); if(!b) return;
+    const atEnd = b.scrollHeight - b.scrollTop - b.clientHeight < 60;
+    b.innerHTML = liveLinesHtml(L);
+    if(atEnd) b.scrollTop=b.scrollHeight;
+    const s=doc.getElementById(inPip?'ps':'lc-s'); if(s){ s.hidden=!L.status; s.textContent=L.status; }
+    const h=doc.getElementById(inPip?'ph':null);
+    if(h){ h.innerHTML=liveHeadHtml(L,true); h.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLiveLang(b.dataset.lang)); }
+  };
+  paint(document, false);
+  if(L.pip && !L.pip.closed) paint(L.pip.document, true);
+}
+async function openLivePip(L){
+  try{
+    const w = await documentPictureInPicture.requestWindow({width:480, height:260});
+    L.pip=w;
+    w.document.title='ข้อความสด — MeetNote';
+    w.document.body.innerHTML = `<style>html,body{margin:0;height:100%;background:#0F1720;color:#E8EEF4;font-family:'Sarabun','Leelawadee UI','Segoe UI',sans-serif}
+      body{display:flex;flex-direction:column}${LIVE_CSS}</style><div class="lc-h" id="ph"></div><div class="lc-b" id="pb"></div><div class="lc-s" id="ps" hidden></div>`;
+    w.addEventListener('pagehide', ()=>{ if(L.pip===w){ L.pip=null; renderLivePanel(); } });
+    renderLivePanel();
+  }catch(e){ toast('เปิดหน้าต่างลอยไม่ได้: '+e.message, 4000); }
+}
+
+/* ────────────── start ────────────── */
+document.addEventListener('click', ()=>{ $('#more')?.classList.remove('open'); });
+(async()=>{
+  try{ const r = await api('/api/me'); await afterLogin(r.name, !sessionStorage.getItem('mn_tab'), r.admin); }
+  catch{ showLogin(); }
+})();
+</script>
+</body>
+</html>
