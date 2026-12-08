@@ -1,0 +1,5 @@
+.env
+venv/
+data/uploads/
+data/meetnote.db
+

@@ -97,7 +97,7 @@ GEMINI_FALLBACK_MODELS = [m.strip() for m in env("GEMINI_FALLBACK_MODELS", "gemi
 # Groq: ถอดเสียงด้วย Whisper large-v3 บนคลาวด์ (มีโควตาฟรี)
 GROQ_API_KEY = env("GROQ_API_KEY")
 # ข้อความสดระหว่างอัด: ส่งเสียงทีละช่วงสั้นๆ (~5 วิ) ไปถอดทันที — ใช้ตัวเดียวกับ TRANSCRIBE_PROVIDER ถ้าไม่ตั้ง
-LIVE_TRANSCRIBE = env("LIVE_TRANSCRIBE", "1") not in ("0", "false", "no", "")
+LIVE_TRANSCRIBE = env("LIVE_TRANSCRIBE", "0") not in ("0", "false", "no", "")   # ค่าเริ่มต้น = ปิด (ประหยัดโควตา)
 LIVE_PROVIDER = (env("LIVE_PROVIDER", "") or "").lower()
 # แปลข้อความสด (อังกฤษ → ไทย) แยกจากตัวถอดเสียง เพื่อไม่ให้แย่งโควตากัน
 #   gemini (ค่าเริ่มต้น: ใช้รุ่นเบา เช่น gemini-3.5-flash-lite ซึ่งมีโควตาแยกจากรุ่นที่ใช้ถอดเสียง) | groq | openai | claude
@@ -194,7 +194,28 @@ WHISPER_PROMPT = env(
 CHUNK_MIN = float(env("CHUNK_MINUTES", "5"))  # ตัดเสียงเป็นช่วงละกี่นาที (ถอดเสร็จช่วงไหนแสดงผลทันที)
 SUMMARY_CHUNK_CHARS = int(env("SUMMARY_CHUNK_CHARS", "15000"))  # transcript ยาวกว่านี้จะสรุปทีละช่วง
 
-FFMPEG = env("FFMPEG_PATH", "ffmpeg")
+FFMPEG = env("FFMPEG_PATH", "ffmpeg").strip().strip('"')
+
+
+def _find_ffmpeg(cur: str) -> str:
+    """หา ffmpeg อัตโนมัติ ถ้าค่าใน .env ใช้ไม่ได้ (ไม่อยู่ใน PATH / path ผิด)"""
+    if shutil.which(cur) or Path(cur).is_file():
+        return cur
+    cands = [BASE_DIR / "ffmpeg.exe", BASE_DIR / "ffmpeg" / "bin" / "ffmpeg.exe", Path(r"C:\ffmpeg\bin\ffmpeg.exe"),
+             Path(r"C:\ffmpeg\ffmpeg.exe"), Path(r"D:\ffmpeg\bin\ffmpeg.exe"), Path(r"E:\ffmpeg\bin\ffmpeg.exe"),
+             Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe"]
+    for c in cands:
+        if c.is_file():
+            return str(c)
+    for root in (Path(r"C:\ffmpeg"), Path(r"C:\Program Files\ffmpeg")):
+        if root.is_dir():
+            hit = next(root.rglob("ffmpeg.exe"), None)
+            if hit:
+                return str(hit)
+    return cur
+
+
+FFMPEG = _find_ffmpeg(FFMPEG)
 DOCX_FONT = env("DOCX_FONT", "TH Sarabun New")
 DOCX_FONT_SIZE = float(env("DOCX_FONT_SIZE", "16"))
 MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "1024"))
@@ -205,7 +226,11 @@ ADMIN_PASSWORD = env("ADMIN_PASSWORD", "")
 MIN_PASSWORD = int(env("MIN_PASSWORD_LENGTH", "8"))
 # สมัครสมาชิกจากหน้า login: approve = สมัครได้แต่ต้องรอผู้ดูแลอนุมัติ (ค่าเริ่มต้น) | open = ใช้ได้ทันที | off = ปิดการสมัคร
 SIGNUP = (env("SIGNUP", "approve") or "approve").lower()
-SIGNUP_CODE = env("SIGNUP_CODE", "")             # ถ้าตั้งไว้ ต้องกรอกรหัสเชิญนี้ตอนสมัคร
+SIGNUP_CODE = env("SIGNUP_CODE", "")
+# ไม่ได้ใช้งานเกินกี่วัน → ระงับบัญชีอัตโนมัติ ต้องให้ผู้ดูแลเปิดให้ (0 = ไม่ระงับ) — ไม่ใช้กับผู้ดูแล
+INACTIVE_DAYS = int(env("INACTIVE_DAYS", "14") or 0)
+INACTIVE_MSG = (f"บัญชีนี้ถูกระงับ เพราะไม่ได้เข้าใช้งานเกิน {INACTIVE_DAYS} วัน — "
+                "แจ้งผู้ดูแลระบบให้เปิดใช้งานบัญชีอีกครั้ง")             # ถ้าตั้งไว้ ต้องกรอกรหัสเชิญนี้ตอนสมัคร
 SESSION_DAYS = int(env("SESSION_DAYS", "30"))  # จำการล็อกอินกี่วัน
 COOKIE = "meetnote_session"
 # อยู่หลัง reverse proxy (Caddy/nginx) → อ่าน IP จริงจาก X-Forwarded-For และตั้ง cookie แบบ Secure
@@ -323,6 +348,37 @@ def conn():
         c.close()
 
 
+def file_in_data(p) -> Optional[Path]:
+    """หาไฟล์เสียงในโฟลเดอร์ data ปัจจุบัน — รองรับการย้ายเครื่อง/ย้ายโฟลเดอร์
+    (ฐานข้อมูลเก็บ path เต็มของเครื่องเดิม เช่น D:\\meetnote\\data\\uploads\\x.webm)"""
+    if not p:
+        return None
+    q = Path(p)
+    if q.exists():
+        return q
+    name = re.split(r"[\\/]", str(p))[-1]
+    alt = UPLOAD_DIR / name
+    return alt if alt.exists() else None
+
+
+def relink_media(c):
+    """ย้ายเครื่องแล้ว path ในฐานข้อมูลชี้ไปที่เดิม → แก้ให้ชี้ไปที่โฟลเดอร์ data ปัจจุบัน"""
+    fixed = 0
+    for r in c.execute("SELECT id, stored_path, play_path FROM media").fetchall():
+        new = {}
+        for col in ("stored_path", "play_path"):
+            v = r[col]
+            if v and not Path(v).exists():
+                f = file_in_data(v)
+                if f:
+                    new[col] = str(f)
+        if new:
+            c.execute(f"UPDATE media SET {', '.join(k + '=?' for k in new)} WHERE id=?", (*new.values(), r["id"]))
+            fixed += 1
+    if fixed:
+        print(f"  [ย้ายเครื่อง] แก้ที่อยู่ไฟล์เสียง {fixed} ไฟล์ ให้ชี้ไปที่ {UPLOAD_DIR}")
+
+
 def hash_pw(pw: str) -> str:
     salt = secrets.token_bytes(16)
     dk = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, 310_000)
@@ -347,15 +403,22 @@ def init_db():
                            ("action_items", "updated_by"), ("summaries", "updated_by"), ("jobs", "chain"),
                            ("jobs", "partial"), ("jobs", "param"), ("segments", "trans"),
                            ("meetings", "trans_lang"), ("summaries", "trans_data"), ("summaries", "trans_lang"),
-                           ("meetings", "language"), ("segments", "speaker"), ("media", "speakers")]:
+                           ("meetings", "language"), ("segments", "speaker"), ("media", "speakers"),
+                           ("jobs", "retry_at"), ("jobs", "attempts"),
+                           ("media", "tx_done"), ("media", "tx_total"), ("media", "tx_chunk")]:
             cols = [r[1] for r in c.execute(f"PRAGMA table_info({table})")]
             if col not in cols:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT DEFAULT ''")
+        relink_media(c)
         ucols = [r[1] for r in c.execute("PRAGMA table_info(users)")]
         if "pending" not in ucols:
             c.execute("ALTER TABLE users ADD COLUMN pending INTEGER DEFAULT 0")
         if "last_active" not in ucols:
             c.execute("ALTER TABLE users ADD COLUMN last_active TEXT")
+        if "disabled_reason" not in ucols:
+            c.execute("ALTER TABLE users ADD COLUMN disabled_reason TEXT DEFAULT ''")
+            # เพิ่งเปิดใช้ระบบระงับบัญชี → เริ่มนับวันจากวันนี้ ไม่ระงับคนที่หายไปนานทันที
+            c.execute("UPDATE users SET last_active=? WHERE disabled=0", (now(),))
         if not c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
             # ครั้งแรก: ล้าง session แบบเก่า (รหัสทีม) แล้วสร้างผู้ดูแลคนแรก
             c.execute("DELETE FROM sessions")
@@ -368,10 +431,12 @@ def init_db():
             print('  เข้าระบบแล้วกดปุ่ม "บัญชี / ผู้ใช้" → จัดการผู้ใช้ เพื่อเพิ่มคนในทีม\n')
         c.execute("DELETE FROM sessions WHERE last_seen < ?",
                   ((dt.datetime.now() - dt.timedelta(days=SESSION_DAYS)).strftime("%Y-%m-%d %H:%M:%S"),))
+        # งานที่ค้างตอนปิดโปรแกรม → ทำต่ออัตโนมัติ (ถอดเสียงจะทำต่อจากช่วงที่ค้าง ไม่เริ่มใหม่)
         c.execute(
-            "UPDATE jobs SET status='error', error='เซิร์ฟเวอร์ถูกรีสตาร์ทระหว่างทำงาน กรุณาสั่งใหม่', "
-            "message='ถูกยกเลิก', updated_at=? WHERE status IN ('queued','running')",
-            (now(),),
+            "UPDATE jobs SET status='waiting', retry_at=?, error='', "
+            "message='เซิร์ฟเวอร์เพิ่งเปิดใหม่ — กำลังทำต่อจากเดิม...', updated_at=? "
+            "WHERE status IN ('queued','running','waiting')",
+            (now(), now()),
         )
 
 
@@ -404,15 +469,17 @@ def create_job(meeting_id: int, jtype: str, media_id: Optional[int] = None, chai
                param: str = "") -> str:
     with conn() as c:
         # ถ้ามีงานเดิมค้างอยู่ ไม่สร้างซ้ำ
-        q = "SELECT id FROM jobs WHERE meeting_id=? AND type=? AND status IN ('queued','running')"
+        q = "SELECT id FROM jobs WHERE meeting_id=? AND type=? AND status IN ('queued','running','waiting')"
         args = [meeting_id, jtype]
         if media_id:
             q += " AND media_id=?"
             args.append(media_id)
-        old = c.execute(q, args).fetchone()
+        old = c.execute(q.replace("SELECT id", "SELECT id, status"), args).fetchone()
         if old:
             if chain:
                 c.execute("UPDATE jobs SET chain=? WHERE id=?", (chain, old["id"]))
+            if old["status"] == "waiting":   # กดสั่งซ้ำระหว่างรอ API → ลองใหม่ทันที
+                c.execute("UPDATE jobs SET retry_at=? WHERE id=?", (now(), old["id"]))
             return old["id"]
         jid = uuid.uuid4().hex[:12]
         c.execute(
@@ -444,16 +511,135 @@ def worker(q: "queue.Queue[tuple]"):
                     msg += " — กำลังให้ AI สรุปต่อ"
             elif jtype == "translate_tx":
                 msg = run_translate_transcript(jid, meeting_id)
+                with conn() as c:
+                    j = c.execute("SELECT chain FROM jobs WHERE id=?", (jid,)).fetchone()
+                if j and j["chain"] == "summarize":
+                    create_job(meeting_id, "summarize")
+                    msg += " — กำลังให้ AI สรุปต่อ"
             elif jtype == "translate_sum":
                 msg = run_translate_summary(jid, meeting_id)
             else:
                 msg = run_summarize(jid, meeting_id)
             update_job(jid, status="done", progress=1.0, message=msg or "เสร็จแล้ว")
         except Exception as e:  # noqa
-            traceback.print_exc()
-            update_job(jid, status="error", error=friendly_error(e)[:1500], message="เกิดข้อผิดพลาด")
+            if AUTO_RETRY and is_retryable(e) and schedule_retry(jid, jtype, meeting_id, media_id, e):
+                pass
+            else:
+                traceback.print_exc()
+                update_job(jid, status="error", error=friendly_error(e)[:1500], message="เกิดข้อผิดพลาด")
         finally:
             q.task_done()
+
+
+# ── ลองใหม่อัตโนมัติเมื่อ API ใช้ไม่ได้ชั่วคราว (โควตาเต็ม / Google ไม่ว่าง / เน็ตหลุด) ──
+AUTO_RETRY = env("AUTO_RETRY", "1") not in ("0", "false", "no", "")
+RETRY_MAX_HOURS = float(env("RETRY_MAX_HOURS", "36"))     # ลองต่อได้นานสุดกี่ชั่วโมง แล้วค่อยยอมแพ้
+_RETRY_STEPS = [2, 5, 10, 20, 30, 60]                       # นาทีที่รอ ครั้งที่ 1, 2, 3, ... (สูงสุด 60)
+
+
+class ApiUnavailable(RuntimeError):
+    """API ใช้ไม่ได้ชั่วคราว — ลองใหม่ภายหลังได้"""
+
+
+def is_retryable(e: BaseException) -> bool:
+    while e is not None:
+        if isinstance(e, (ApiUnavailable, LiveBusy, httpx.TransportError)):
+            return True
+        msg = str(e)
+        if re.search(r"error (429|5\d\d)\b|\b(429|503)\b|โควตา|ไม่ว่าง|timed? ?out|connection (reset|refused|aborted)", msg, re.I) \
+                and "ไม่พบ" not in msg:
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
+def schedule_retry(jid: str, jtype: str, meeting_id: int, media_id, e: BaseException) -> bool:
+    with conn() as c:
+        j = c.execute("SELECT attempts, created_at FROM jobs WHERE id=?", (jid,)).fetchone()
+        if not j:
+            return False
+        n = int(j["attempts"] or 0) + 1
+    try:
+        age_h = (dt.datetime.now() - dt.datetime.strptime(j["created_at"], "%Y-%m-%d %H:%M:%S")).total_seconds() / 3600
+    except Exception:
+        age_h = 0
+    if age_h > RETRY_MAX_HOURS:
+        return False
+    wait_min = _RETRY_STEPS[min(n - 1, len(_RETRY_STEPS) - 1)]
+    w = GEMINI_POOL.wait_sec(GEMINI_TRANSCRIBE_MODEL or GEMINI_MODEL) if GEMINI_POOL.keys else None
+    if w is not None and w > 0:                       # key ว่างเร็วกว่านั้น → ลองเมื่อ key ว่าง
+        wait_min = max(1, min(wait_min, w / 60 + 0.5))
+    at = dt.datetime.now() + dt.timedelta(minutes=wait_min)
+    done = ""
+    if jtype == "transcribe":
+        tp = transcribe_progress(media_id)
+        if tp and tp[1]:
+            done = f" — ถอดแล้ว {tp[0]}/{tp[1]} ช่วง (เก็บไว้แล้ว จะทำต่อจากช่วงที่ค้าง ไม่ถอดใหม่)"
+    reason = friendly_error(e).split(" — ")[0][:160]
+    update_job(jid, status="waiting", attempts=str(n), retry_at=at.strftime("%Y-%m-%d %H:%M:%S"), error="",
+               message=f"API ใช้ไม่ได้ชั่วคราว ({reason}) — จะลองต่ออัตโนมัติเวลา {at:%H:%M} น. (ครั้งที่ {n}){done}")
+    print(f"[ลองใหม่] งาน {jtype} {jid}: จะลองอีกครั้ง {at:%H:%M} (ครั้งที่ {n}) — {reason}")
+    return True
+
+
+def transcribe_progress(media_id):
+    if not media_id:
+        return None
+    with conn() as c:
+        r = c.execute("SELECT tx_done, tx_total FROM media WHERE id=?", (media_id,)).fetchone()
+    if not r:
+        return None
+    return int(r["tx_done"] or 0), int(r["tx_total"] or 0)
+
+
+def last_used(u) -> str:
+    """เวลาที่ใช้งานล่าสุดของบัญชี (ถ้ายังไม่เคยเข้า ใช้วันที่สร้างบัญชี)"""
+    return max((u["last_active"] or ""), (u["last_login"] or ""), (u["created_at"] or ""))
+
+
+def suspend_inactive() -> int:
+    """ระงับบัญชีที่ไม่ได้ใช้งานเกิน INACTIVE_DAYS วัน (ไม่รวมผู้ดูแล / บัญชีรออนุมัติ / ที่ปิดอยู่แล้ว)"""
+    if INACTIVE_DAYS <= 0:
+        return 0
+    cut = (dt.datetime.now() - dt.timedelta(days=INACTIVE_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+    n = 0
+    with conn() as c:
+        for u in c.execute("SELECT name, last_active, last_login, created_at FROM users "
+                           "WHERE is_admin=0 AND disabled=0 AND COALESCE(pending,0)=0").fetchall():
+            a = ACTIVE.get(u["name"].lower())
+            if a and time.time() - a["t"] < 3600:      # เพิ่งใช้งาน (ยังไม่ได้บันทึกลงฐานข้อมูล)
+                continue
+            if last_used(u) and last_used(u) < cut:
+                c.execute("UPDATE users SET disabled=1, disabled_reason='inactive' WHERE name=?", (u["name"],))
+                c.execute("DELETE FROM sessions WHERE name=?", (u["name"],))
+                print(f"[บัญชี] ระงับ {u['name']} — ไม่ได้ใช้งานตั้งแต่ {last_used(u)[:10]} (เกิน {INACTIVE_DAYS} วัน)")
+                n += 1
+    return n
+
+
+def retry_scheduler():
+    """ทุก 20 วินาที: งานที่ถึงเวลาลองใหม่ → ใส่กลับเข้าคิว | ทุก 1 ชม.: ระงับบัญชีที่ไม่ได้ใช้งานนาน"""
+    last_sweep = 0.0
+    while True:
+        if time.time() - last_sweep > 3600:
+            last_sweep = time.time()
+            try:
+                suspend_inactive()
+            except Exception as e:
+                print("[บัญชี] ตรวจบัญชีไม่ได้ใช้งาน:", e)
+        try:
+            with conn() as c:
+                due = [dict(r) for r in c.execute(
+                    "SELECT id, type, meeting_id, media_id FROM jobs WHERE status='waiting' AND retry_at<=?", (now(),))]
+                for j in due:
+                    c.execute("UPDATE jobs SET status='queued', message='กำลังลองใหม่...', updated_at=? WHERE id=?",
+                              (now(), j["id"]))
+            for j in due:
+                (TRANSCRIBE_Q if j["type"] == "transcribe" else LLM_Q).put(
+                    (j["id"], j["type"], j["meeting_id"], j["media_id"]))
+        except Exception as e:
+            print("[ลองใหม่] scheduler:", e)
+        time.sleep(20)
 
 
 def chain_next(jid: str, meeting_id: int) -> bool:
@@ -464,12 +650,30 @@ def chain_next(jid: str, meeting_id: int) -> bool:
         if not j or j["chain"] != "summarize":
             return False
         others = c.execute("SELECT id FROM jobs WHERE meeting_id=? AND type='transcribe' AND id!=? "
-                           "AND status IN ('queued','running')", (meeting_id, jid)).fetchall()
+                           "AND status IN ('queued','running','waiting')", (meeting_id, jid)).fetchall()
         if others:
             c.executemany("UPDATE jobs SET chain='summarize' WHERE id=?", [(o["id"],) for o in others])
             return False
+    if AUTO_TRANSLATE_EN and transcript_is_english(meeting_id):
+        # ประชุมภาษาอังกฤษ → แปล transcript เป็นไทยก่อน แล้วค่อยสรุปจากคำแปล
+        create_job(meeting_id, "translate_tx", chain="summarize", param="th")
+        return True
     create_job(meeting_id, "summarize")
     return True
+
+
+# ถอดเสียงเสร็จแล้วถ้าเป็นภาษาอังกฤษ → แปลเป็นไทยก่อนสรุป (0 = สรุปจากภาษาอังกฤษตรงๆ)
+AUTO_TRANSLATE_EN = env("AUTO_TRANSLATE_EN", "1") not in ("0", "false", "no", "")
+
+
+def transcript_is_english(mid: int) -> bool:
+    """transcript ส่วนใหญ่เป็นภาษาอังกฤษไหม (ตัวอักษรไทย < 30% ของตัวอักษรทั้งหมด)"""
+    with conn() as c:
+        text = " ".join(r[0] or "" for r in c.execute(
+            "SELECT text FROM segments WHERE meeting_id=? ORDER BY media_id,start LIMIT 400", (mid,)))
+    th = len(_THAI.findall(text))
+    en = len(re.findall(r"[A-Za-z]", text))
+    return (th + en) >= 40 and th / (th + en) < 0.3
 
 
 def friendly_error(e: Exception) -> str:
@@ -497,6 +701,22 @@ def run_ff(args: List[str]):
         raise RuntimeError("ไม่พบ ffmpeg — ติดตั้ง ffmpeg และเพิ่มใน PATH หรือกำหนด FFMPEG_PATH ใน .env")
     if p.returncode != 0:
         raise RuntimeError("ffmpeg แปลงไฟล์ไม่สำเร็จ: " + (p.stderr or "")[-400:])
+
+
+SILENCE_DB = float(env("SILENCE_DB", "-45"))   # ช่วงที่เสียงดังสุดเบากว่านี้ (dB) = เงียบ ไม่ส่งไปถอด (ประหยัดโควตา)
+
+
+def audio_peak_db(path: Path) -> float:
+    """ความดังสูงสุดของไฟล์ (dB, 0 = ดังสุด) — ใช้เช็กว่าไฟล์มีเสียงจริงไหม"""
+    try:
+        p = subprocess.run([FFMPEG, "-hide_banner", "-nostats", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        m = re.search(r"max_volume:\s*(-?[\d.]+|-inf)\s*dB", p.stderr)
+        if m:
+            return -120.0 if m.group(1) == "-inf" else float(m.group(1))
+    except Exception:
+        pass
+    return 0.0   # วัดไม่ได้ → ถือว่ามีเสียง (ส่งไปถอดตามปกติ)
 
 
 def wav_duration(path: Path) -> float:
@@ -648,15 +868,18 @@ def gemini_generate(models: List[str], make_body, timeout, pool: Optional[KeyPoo
             return text
     if quota:
         n = len(pool.keys)
-        raise RuntimeError(f"โควตา Gemini เต็มทุก key ({n} ตัว) ทุกรุ่นที่ลอง (" + ", ".join(seen) + ") — "
+        raise ApiUnavailable(f"โควตา Gemini เต็มทุก key ({n} ตัว) ทุกรุ่นที่ลอง (" + ", ".join(seen) + ") — "
                            "ไฟล์เสียงยังเก็บไว้ครบ กด \"ถอดใหม่\" ภายหลังได้ | แก้: เพิ่ม key ใน GEMINI_API_KEY (คั่นด้วย ,), "
                            "ปิดข้อความสด (LIVE_TRANSCRIBE=0) หรือเปิด billing ใน Google AI Studio")
-    raise RuntimeError("Gemini ไม่ว่างทุกรุ่นที่ลอง (" + ", ".join(seen) + f") — ล่าสุด {last} "
+    raise ApiUnavailable("Gemini ไม่ว่างทุกรุ่นที่ลอง (" + ", ".join(seen) + f") — ล่าสุด {last} "
                        "เซิร์ฟเวอร์ Google มีคนใช้เยอะชั่วคราว ลองใหม่อีกสักพัก หรือเปลี่ยนไปถอดเสียงด้วย Groq")
 
 
-GEMINI_TX_PROMPT = """ถอดเสียงการประชุมในไฟล์เสียงนี้เป็นข้อความแบบคำต่อคำ (verbatim) ตามที่พูดจริง
-- เป็นการประชุมทีมในโรงงานผลิตอาหาร พูดภาษาไทยปนศัพท์อังกฤษ ให้เขียนคำอังกฤษเป็นตัวอักษรอังกฤษ (เช่น QC, downtime, spec)
+GEMINI_TX_PROMPT = """ถอดเสียงในไฟล์เสียงนี้เป็นข้อความแบบคำต่อคำ (verbatim) ตามที่พูดจริง
+- ถอดเฉพาะเสียงพูดที่ได้ยินจริงในไฟล์เท่านั้น ถ้าไม่มีเสียงพูด (เงียบ มีแต่เสียงดนตรี/เสียงรบกวน) ให้ตอบ [] ห้ามแต่งบทสนทนาขึ้นมาเองเด็ดขาด
+- ข้อมูลบริบทและคำศัพท์ด้านล่างมีไว้ช่วยสะกดคำเท่านั้น ไม่ใช่เนื้อหาของไฟล์ ห้ามนำมาเขียนถ้าไม่ได้ยินในเสียง
+- ส่วนใหญ่เป็นการประชุมทีมในโรงงานผลิตอาหาร พูดภาษาไทยปนศัพท์อังกฤษ ให้เขียนคำอังกฤษเป็นตัวอักษรอังกฤษ (เช่น QC, downtime, spec)
+- ถ้าช่วงไหนพูดภาษาอังกฤษทั้งประโยค ให้เขียนเป็นภาษาอังกฤษตามที่พูด ห้ามแปลเป็นไทย
 - ห้ามสรุป ห้ามแปล ห้ามแต่งเติม ช่วงที่ฟังไม่ออกให้เขียน [ฟังไม่ชัด] ช่วงเงียบไม่ต้องใส่
 - แบ่งเป็นช่วงละประมาณ 5–20 วินาที ตามจังหวะประโยค
 - start และ end เป็นวินาทีนับจากต้นไฟล์นี้ (ตัวเลขทศนิยม) ความยาวไฟล์ประมาณ {dur:.0f} วินาที
@@ -664,8 +887,10 @@ GEMINI_TX_PROMPT = """ถอดเสียงการประชุมใน�
 {spk}
 ตอบเป็น JSON array อย่างเดียว: [{{"start": 0.0, "end": 6.5, "speaker": "...", "text": "..."}}, ...]"""
 
-GEMINI_TX_PROMPT_EN = """Transcribe this meeting audio verbatim, in English, exactly as spoken.
-- It is a team meeting at a food manufacturing plant (production line, QC/QA).
+GEMINI_TX_PROMPT_EN = """Transcribe this audio verbatim, exactly as spoken.
+- Transcribe ONLY speech actually audible in this file. If there is no speech (silence, music or noise only), reply []. Never invent dialogue.
+- The context and vocabulary below are only spelling hints, not the content of the file. Do not write them unless you actually hear them.
+- It is usually a team meeting at a food manufacturing plant (production line, QC/QA), but may be any audio.
 - Do not translate, summarize, correct grammar or add anything. Write [inaudible] for unclear parts; skip silence.
 - Split into segments of about 5–20 seconds following sentence boundaries.
 - "start" and "end" are seconds from the beginning of this file (decimals). The file is about {dur:.0f} seconds long.
@@ -673,7 +898,9 @@ GEMINI_TX_PROMPT_EN = """Transcribe this meeting audio verbatim, in English, exa
 {spk}
 Reply with a JSON array only: [{{"start": 0.0, "end": 6.5, "speaker": "...", "text": "..."}}, ...]"""
 
-GEMINI_TX_PROMPT_AUTO = """ถอดเสียงการประชุมในไฟล์เสียงนี้เป็นข้อความแบบคำต่อคำ (verbatim) ตามที่พูดจริง
+GEMINI_TX_PROMPT_AUTO = """ถอดเสียงในไฟล์เสียงนี้เป็นข้อความแบบคำต่อคำ (verbatim) ตามที่พูดจริง
+- ถอดเฉพาะเสียงพูดที่ได้ยินจริงในไฟล์เท่านั้น ถ้าไม่มีเสียงพูด (เงียบ มีแต่เสียงดนตรี/เสียงรบกวน) ให้ตอบ [] ห้ามแต่งบทสนทนาขึ้นมาเองเด็ดขาด
+- ข้อมูลบริบทและคำศัพท์ด้านล่างมีไว้ช่วยสะกดคำเท่านั้น ไม่ใช่เนื้อหาของไฟล์ ห้ามนำมาเขียนถ้าไม่ได้ยินในเสียง
 - เขียนตามภาษาที่พูดจริงในแต่ละช่วง: พูดไทยเขียนไทย พูดอังกฤษเขียนอังกฤษ ห้ามแปลเป็นภาษาอื่น
 - ห้ามสรุป ห้ามแต่งเติม ช่วงที่ฟังไม่ออกให้เขียน [ฟังไม่ชัด] ช่วงเงียบไม่ต้องใส่
 - แบ่งเป็นช่วงละประมาณ 5–20 วินาที ตามจังหวะประโยค
@@ -693,8 +920,19 @@ def _to_sec(v) -> float:
     return sec
 
 
+# ชื่อผู้พูด: 0 = ใช้ป้าย ผู้พูด 1, 2, 3 ... เสมอ (ค่าเริ่มต้น) | 1 = ให้ AI ใส่ชื่อจริงเมื่อมั่นใจจากบริบท
+SPEAKER_NAMES = env("SPEAKER_NAMES", "0") in ("1", "true", "yes")
+
+
 def speaker_rule(lang: str, people: List[str]) -> str:
-    """คำสั่งให้ Gemini แยกผู้พูด: ใช้ชื่อจริงเมื่อมั่นใจจากบริบท ไม่งั้นใช้ป้าย ผู้พูด 1, 2, ..."""
+    """คำสั่งให้ Gemini แยกผู้พูด"""
+    if not SPEAKER_NAMES:
+        if lang == "en":
+            return ("- Identify who is speaking in \"speaker\". Tell voices apart and keep the same label for the same voice "
+                    "throughout this file. Always use \"ผู้พูด 1\", \"ผู้พูด 2\", ... in order of first appearance. "
+                    "Never use real names, even if someone says their name.")
+        return ("- ระบุผู้พูดในช่อง \"speaker\": แยกเสียงแต่ละคน และใช้ป้ายเดิมกับเสียงคนเดิมตลอดไฟล์ "
+                "ใช้ป้าย \"ผู้พูด 1\", \"ผู้พูด 2\" ... ตามลำดับที่ได้ยินครั้งแรกเสมอ ห้ามใส่ชื่อคน แม้จะมีการเรียกชื่อ")
     names = ", ".join(people or [])
     if lang == "en":
         return ("- Identify who is speaking in \"speaker\". Tell voices apart and keep the same label for the same voice "
@@ -705,6 +943,32 @@ def speaker_rule(lang: str, people: List[str]) -> str:
             "ใช้ชื่อจริงเฉพาะเมื่อมั่นใจจากบริบท (แนะนำตัว หรือมีคนเรียกชื่อแล้วคนนั้นตอบ)"
             f"{' และต้องเป็นชื่อในรายชื่อนี้: ' + names if names else ''} "
             "ถ้าไม่แน่ใจให้ใช้ \"ผู้พูด 1\", \"ผู้พูด 2\" ... ตามลำดับที่ได้ยินครั้งแรก ห้ามเดาชื่อ")
+
+
+_GENERIC_SPK = re.compile(r"^\s*(?:ผู้พูด|speaker)\s*(\d+)\s*$", re.I)
+
+
+def generic_speakers(rows: List[tuple]) -> List[tuple]:
+    """บังคับป้ายผู้พูดเป็น "ผู้พูด N" (แปลง Speaker 2 → ผู้พูด 2, ชื่อคน → ผู้พูดหมายเลขถัดไป)"""
+    if SPEAKER_NAMES:
+        return rows
+    used = {int(m.group(1)) for r in rows if len(r) > 3 and (m := _GENERIC_SPK.match(r[3] or ""))}
+    mp, nxt, out = {}, 1, []
+    for r in rows:
+        spk = r[3] if len(r) > 3 else ""
+        if spk:
+            m = _GENERIC_SPK.match(spk)
+            if m:
+                spk = f"ผู้พูด {m.group(1)}"
+            else:
+                if spk not in mp:
+                    while nxt in used:
+                        nxt += 1
+                    mp[spk] = f"ผู้พูด {nxt}"
+                    used.add(nxt)
+                spk = mp[spk]
+        out.append((*r[:3], spk))
+    return out
 
 
 def transcribe_gemini(path: Path, dur: float, prog, lang: str = "th", people: Optional[List[str]] = None,
@@ -840,7 +1104,10 @@ def run_transcribe(jid: str, media_id: int) -> str:
         med = c.execute("SELECT * FROM media WHERE id=?", (media_id,)).fetchone()
     if not med:
         raise RuntimeError("ไม่พบไฟล์เสียง (อาจถูกลบไปแล้ว)")
-    src = Path(med["stored_path"])
+    src = file_in_data(med["stored_path"])
+    if not src:
+        raise RuntimeError(f"ไม่พบไฟล์เสียง {med['filename']} ในโฟลเดอร์ {UPLOAD_DIR} — ถ้าย้ายเครื่องมา "
+                           "ให้คัดลอกโฟลเดอร์ data\\uploads จากเครื่องเดิมมาด้วย")
     work = WORK_DIR / jid
     work.mkdir(parents=True, exist_ok=True)
     try:
@@ -850,16 +1117,11 @@ def run_transcribe(jid: str, media_id: int) -> str:
         total = wav_duration(full)
 
         # ไฟล์สำหรับเล่นย้อนหลัง (webm จากเบราว์เซอร์ seek ไม่ได้ / mp4 วิดีโอไฟล์ใหญ่)
-        play_path = med["play_path"]
+        play_path = str(file_in_data(med["play_path"]) or "") if med["play_path"] else ""
         if src.suffix.lower() not in PLAYABLE_EXT and not play_path:
             pp = UPLOAD_DIR / (src.stem + "_play.mp3")
             run_ff(["-i", str(full), "-ac", "1", "-b:a", "64k", str(pp)])
             play_path = str(pp)
-
-        # บันทึกข้อมูลไฟล์ก่อน ให้กดเล่นเสียงได้ระหว่างถอด + ล้างข้อความเดิม (กรณีถอดใหม่)
-        with conn() as c:
-            c.execute("DELETE FROM segments WHERE media_id=?", (media_id,))
-            c.execute("UPDATE media SET duration=?, play_path=? WHERE id=?", (total, play_path, media_id))
 
         # ตัดเป็นช่วง ๆ (ค่าเริ่มต้น 5 นาที) — ถอดเสร็จช่วงไหน บันทึกลงฐานข้อมูลทันที หน้าเว็บจึงเห็นผลทีละช่วง
         seg_sec = max(int(CHUNK_MIN * 60), 60)
@@ -870,17 +1132,46 @@ def run_transcribe(jid: str, media_id: int) -> str:
         else:
             chunks = [full]
 
+        # ทำต่อจากช่วงที่ค้าง: ถ้าครั้งก่อนถอดไม่จบ (API ล่ม/โควตาเต็ม/ปิดโปรแกรม) และตัดช่วงแบบเดิม → ข้ามช่วงที่ถอดแล้ว
+        prev_done, prev_total, prev_chunk = (int(med["tx_done"] or 0), int(med["tx_total"] or 0),
+                                             int(med["tx_chunk"] or 0))
+        start_i = prev_done if (0 < prev_done < prev_total == len(chunks) and prev_chunk == seg_sec) else 0
+        resume_at = sum(wav_duration(chunks[k]) for k in range(start_i)) if start_i else 0.0
+        with conn() as c:
+            if start_i:   # เก็บข้อความช่วงที่ถอดแล้ว ลบเฉพาะเศษของช่วงที่ค้าง
+                c.execute("DELETE FROM segments WHERE media_id=? AND start>=?", (media_id, resume_at - 0.01))
+            else:         # ถอดใหม่ทั้งไฟล์
+                c.execute("DELETE FROM segments WHERE media_id=?", (media_id,))
+            c.execute("UPDATE media SET duration=?, play_path=?, tx_done=?, tx_total=?, tx_chunk=? WHERE id=?",
+                      (total, play_path, str(start_i), str(len(chunks)), str(seg_sec), media_id))
+        if start_i:
+            print(f"[ถอดเสียง] {med['filename']}: ทำต่อจากช่วงที่ {start_i + 1}/{len(chunks)} (ข้าม {start_i} ช่วงที่ถอดแล้ว)")
+
         with conn() as c:
             lr = c.execute("SELECT language, participants FROM meetings WHERE id=?", (med["meeting_id"],)).fetchone()
         lang = (lr["language"] if lr else "") or "th"
         people = json.loads(lr["participants"] or "[]") if lr else []
-        timeline = load_timeline(med["speakers"])   # มีเฉพาะไฟล์ที่บันทึกจากห้องประชุมออนไลน์
+        # ช่วงที่ไมค์เราพูด (ใช้ใส่ชื่อ account) — ใช้เฉพาะเมื่อเปิด SPEAKER_NAMES=1
+        timeline = load_timeline(med["speakers"]) if SPEAKER_NAMES else []
         fn = {"local": transcribe_local, "gemini": transcribe_gemini,
               "groq": transcribe_groq}.get(TRANSCRIBE_PROVIDER, transcribe_openai)
         n = len(chunks)
-        count, offset = 0, 0.0
+        count, offset, silent, processed = 0, 0.0, 0, 0
         for i, ch in enumerate(chunks):
             cdur = wav_duration(ch)
+            if i < start_i:   # ถอดไว้แล้วจากครั้งก่อน
+                offset += cdur
+                continue
+            processed += 1
+            peak = audio_peak_db(ch)
+            if peak < SILENCE_DB:   # ช่วงนี้เงียบ → ไม่ส่งไปถอด (กัน AI แต่งข้อความเอง + ประหยัดโควตา)
+                print(f"[ถอดเสียง] ช่วงที่ {i + 1}/{n} เงียบ (ดังสุด {peak:.0f} dB) — ข้าม")
+                silent += 1
+                offset += cdur
+                with conn() as c:
+                    c.execute("UPDATE media SET tx_done=? WHERE id=?", (str(i + 1), media_id))
+                update_job(jid, partial=str(i + 1))
+                continue
             base, span = 0.05 + 0.93 * i / n, 0.93 / n
             label = f" ช่วงที่ {i + 1}/{n} ({fmt_ts(offset)}–{fmt_ts(offset + cdur)})" if n > 1 else ""
 
@@ -897,19 +1188,28 @@ def run_transcribe(jid: str, media_id: int) -> str:
                         continue
                     spk = (speaker_from_timeline(timeline, s0, e0) if timeline else "") or (r[3] if len(r) > 3 else "")
                     rows.append((s0, e0, t, spk))
+                rows = generic_speakers(rows)
             except Exception as e:
-                if i == 0:
+                if i == 0 or is_retryable(e):
                     raise
                 raise RuntimeError(f"ถอดได้ {i}/{n} ช่วง (ถึงนาทีที่ {fmt_ts(offset)}) ข้อความที่ได้ถูกบันทึกไว้แล้ว "
-                                   f"— ช่วงที่ {i + 1} ไม่สำเร็จ: {friendly_error(e)}") from e
+                                   f"— ช่วงที่ {i + 1} ไม่สำเร็จ: {friendly_error(e)} — กด \"ถอดใหม่\" เพื่อทำต่อจากช่วงนี้") from e
             with conn() as c:
                 c.executemany('INSERT INTO segments(meeting_id,media_id,start,"end",text,speaker) VALUES(?,?,?,?,?,?)',
                               [(med["meeting_id"], media_id, s, e, t, k) for s, e, t, k in rows])
+                c.execute("UPDATE media SET tx_done=? WHERE id=?", (str(i + 1), media_id))
                 c.execute("UPDATE meetings SET updated_at=? WHERE id=?", (now(), med["meeting_id"]))
             count += len(rows)
             offset += cdur
             update_job(jid, partial=str(i + 1))  # แจ้งหน้าเว็บว่ามีข้อความช่วงใหม่แล้ว
-        return f"ถอดเสียงเสร็จ ({count} ช่วงข้อความ)"
+        if processed and silent == processed and not start_i:
+            raise RuntimeError("ไฟล์นี้ไม่มีเสียง (เงียบทั้งไฟล์) จึงไม่ได้ส่งไปถอด — ตอนกดอัด ในหน้าต่างเลือกแชร์ "
+                               "ต้องเลือก \"ทั้งหน้าจอ\" และเปิดสวิตช์ \"แชร์เสียงของระบบ (Share system audio)\" "
+                               "หรือติ๊ก \"รวมเสียงไมค์ของฉันด้วย\"")
+        with conn() as c:
+            count = c.execute("SELECT COUNT(*) FROM segments WHERE media_id=?", (media_id,)).fetchone()[0]
+        return (f"ถอดเสียงเสร็จ ({count} ช่วงข้อความ)" + (f" — ทำต่อจากช่วงที่ {start_i + 1}" if start_i else "")
+                + (f" — ข้ามช่วงที่เงียบ {silent} ช่วง" if silent else ""))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -924,7 +1224,7 @@ SUMMARY_SYSTEM = """คุณคือเลขานุการการปร
 1. เขียนเป็นภาษาไทย คงศัพท์เทคนิคภาษาอังกฤษไว้ได้ (เช่น QC, CCP, downtime)
 2. ใช้เฉพาะข้อมูลที่อยู่ในเนื้อหาการประชุมเท่านั้น ห้ามแต่งเติมหรือเดา
    บทถอดเสียงอาจมีชื่อผู้พูดหน้าข้อความ เช่น "[00:01:05] สมชาย: ..." ใช้ช่วยระบุว่าใครรับงาน/ใครเสนอ
-   ถ้าเป็นป้ายอย่าง "ผู้พูด 1" แปลว่าไม่รู้ชื่อ ห้ามเดาว่าเป็นใคร
+   ถ้าเป็นป้ายอย่าง "ผู้พูด 1" แปลว่าไม่รู้ชื่อ ห้ามเดาว่าเป็นใคร ให้เรียกตามป้ายนั้น (เช่น owner = "ผู้พูด 2")
 3. action_items: owner (ผู้รับผิดชอบ) และ due (กำหนดเสร็จ) ถ้าไม่มีการพูดถึงชัดเจน ให้ใส่ "ไม่ระบุ" เท่านั้น ห้ามเดา
    ถ้าพูดกำหนดเป็นวันแบบสัมพัทธ์ (เช่น "ศุกร์นี้") ให้เขียนตามที่พูด แล้ววงเล็บวันที่ที่คำนวณจากวันประชุม
 4. discussions: จัดตามวาระที่ให้มา ใช้ชื่อวาระตามเดิม ประเด็นที่ไม่เข้าวาระใดให้อยู่ในวาระ "เรื่องอื่นๆ"
@@ -1149,6 +1449,15 @@ def split_text(text: str, size: int) -> List[str]:
 def run_summarize(jid: str, mid: int) -> str:
     r = load_report(mid)
     m = r["meeting"]
+    segs = r["segments"]
+    if m.get("trans_lang") == "th" and segs and sum(1 for x in segs if x.get("trans")) >= 0.8 * len(segs):
+        # มีคำแปลไทยครบ (ประชุมภาษาอังกฤษ) → สรุปจากคำแปลไทย
+        r = {**r, "segments": [{**x, "text": x.get("trans") or x["text"]} for x in segs]}
+    if not SPEAKER_NAMES:
+        # ไม่ส่งชื่อคน/ชื่อ account ให้ AI: ป้ายผู้พูดที่เป็นชื่อ → "ผู้พูด N", ไม่ส่งรายชื่อผู้เข้าร่วม
+        rows = generic_speakers([(i, 0, "", x.get("speaker") or "") for i, x in enumerate(r["segments"])])
+        r = {**r, "segments": [{**x, "speaker": rows[i][3]} for i, x in enumerate(r["segments"])], "chat": []}
+        m = {**m, "participants": []}
     content = transcript_text(r)
     notes = (m.get("notes") or "").strip()
     if notes:
@@ -1162,7 +1471,8 @@ def run_summarize(jid: str, mid: int) -> str:
     agenda = "\n".join(f"{i}. {a}" for i, a in enumerate(m["agenda"], 1)) or "(ไม่ได้กำหนดวาระ)"
     header = (f"หัวข้อการประชุม: {m['title']}\nประเภท: {m.get('category') or '-'}\n"
               f"วันเวลา: {fmt_dt(m['start_at'])} (ISO: {m['start_at']})\n"
-              f"ผู้เข้าร่วม: {', '.join(m['participants']) or '-'}\nวาระการประชุม:\n{agenda}")
+              + (f"ผู้เข้าร่วม: {', '.join(m['participants'])}\n" if m["participants"] else "")
+              + f"วาระการประชุม:\n{agenda}")
 
     if len(content) <= SUMMARY_CHUNK_CHARS:
         update_job(jid, progress=0.2, message="AI กำลังสรุปการประชุม...")
@@ -1407,14 +1717,19 @@ def localized_report(r: dict, lang: str) -> dict:
 # ════════════════════════════════════════════════════════════════════
 # 6) Export: Word / PDF / ข้อความสำหรับ LINE
 # ════════════════════════════════════════════════════════════════════
+def export_people(m: dict) -> List[str]:
+    """รายชื่อผู้เข้าร่วมในไฟล์ส่งออก — ไม่แสดงเมื่อใช้ป้าย "ผู้พูด N" (กันชื่อ account หลุดไปในเอกสาร)"""
+    return list(m.get("participants") or []) if SPEAKER_NAMES else []
+
+
 def build_text(r: dict) -> str:
     T = LBL[r.get("lang", "th")]
     m, s, items = r["meeting"], (r["summary"] or {}).get("data") or {}, r["action_items"]
     L = [f"{T['summary_of']}: {m['title']}", f"{T['when']}: {fmt_dt_lang(m['start_at'], r.get('lang', 'th'))}"]
     if m.get("location"):
         L.append(f"{T['where']}: {m['location']}")
-    if m["participants"]:
-        L.append(f"{T['people']}: " + ", ".join(m["participants"]))
+    if export_people(m):
+        L.append(f"{T['people']}: " + ", ".join(export_people(m)))
     if not s:
         L += ["", T["nosum"]]
         return "\n".join(L)
@@ -1496,7 +1811,8 @@ def build_docx(r: dict, include_transcript: bool = False) -> bytes:
 
     doc.add_paragraph(f"{T['report']}: {m['title']}", style="Title")
     info = [(T["when"], fmt_dt_lang(m["start_at"], lang)), (T["where"], m.get("location") or "-"),
-            (T["cat"], m.get("category") or "-"), (T["people"], ", ".join(m["participants"]) or "-")]
+            (T["cat"], m.get("category") or "-")] + \
+        ([(T["people"], ", ".join(export_people(m)))] if export_people(m) else [])
     t = doc.add_table(rows=0, cols=2)
     t.style = "Table Grid"
     for k, v in info:
@@ -1681,7 +1997,8 @@ def build_pdf(r: dict, safe: bool = False) -> bytes:
         write(f"{T['where']}: {m['location']}", 11, color=muted, gap=0)
     if m.get("category"):
         write(f"{T['cat']}: {m['category']}", 11, color=muted, gap=0)
-    write(f"{T['people']}: {', '.join(m['participants']) or '-'}", 11, color=muted, gap=1)
+    if export_people(m):
+        write(f"{T['people']}: {', '.join(export_people(m))}", 11, color=muted, gap=1)
     if m["agenda"]:
         heading(T["agenda"])
         for i, a in enumerate(m["agenda"], 1):
@@ -1730,6 +2047,7 @@ async def lifespan(_app):
     init_db()
     for q in (TRANSCRIBE_Q, LLM_Q):
         threading.Thread(target=worker, args=(q,), daemon=True).start()
+    threading.Thread(target=retry_scheduler, daemon=True).start()
     yield
 
 
@@ -1890,8 +2208,14 @@ def login(body: LoginIn, request: Request):
         raise HTTPException(403, "ชื่อหรือรหัสผ่านไม่ถูกต้อง")
     if u["pending"]:
         raise HTTPException(403, "บัญชีนี้รอผู้ดูแลอนุมัติ — ติดต่อผู้ดูแลระบบ")
+    if not u["disabled"] and not u["is_admin"] and INACTIVE_DAYS > 0 and last_used(u) and last_used(u) < \
+            (dt.datetime.now() - dt.timedelta(days=INACTIVE_DAYS)).strftime("%Y-%m-%d %H:%M:%S"):
+        with conn() as c:
+            c.execute("UPDATE users SET disabled=1, disabled_reason='inactive' WHERE name=?", (u["name"],))
+        raise HTTPException(403, INACTIVE_MSG)
     if u["disabled"]:
-        raise HTTPException(403, "บัญชีนี้ถูกปิดใช้งาน — ติดต่อผู้ดูแลระบบ")
+        raise HTTPException(403, INACTIVE_MSG if (u["disabled_reason"] or "") == "inactive"
+                            else "บัญชีนี้ถูกปิดใช้งาน — ติดต่อผู้ดูแลระบบ")
     for k in keys:
         _FAILS.pop(k, None)
     return start_session(request, u["name"], bool(u["is_admin"]))
@@ -2002,10 +2326,10 @@ def list_users(request: Request):
     with conn() as c:
         users = [dict(r) for r in c.execute(
             "SELECT u.name, u.is_admin, u.disabled, COALESCE(u.pending,0) AS pending, u.created_at, u.last_login, "
-            "u.last_active, "
+            "u.last_active, COALESCE(u.disabled_reason,'') AS disabled_reason, "
             "(SELECT COUNT(*) FROM meetings m WHERE m.created_by=u.name COLLATE NOCASE) AS meetings, "
             "(SELECT COUNT(*) FROM jobs j JOIN meetings m ON m.id=j.meeting_id WHERE m.created_by=u.name "
-            "COLLATE NOCASE AND j.status IN ('queued','running')) AS jobs "
+            "COLLATE NOCASE AND j.status IN ('queued','running','waiting')) AS jobs "
             "FROM users u ORDER BY u.pending DESC, u.name")]
         t = time.time()
         for u in users:
@@ -2014,13 +2338,22 @@ def list_users(request: Request):
             u["recording"] = bool(a and t - a["rec"] < 90)
             u["seen_sec"] = int(t - a["t"]) if a else None
             u["ip"] = a["ip"] if a and u["online"] else ""
+            u["days_idle"] = None
+            try:
+                lu = last_used(u)
+                if u["online"]:
+                    u["days_idle"] = 0
+                elif lu:
+                    u["days_idle"] = (dt.datetime.now() - dt.datetime.strptime(lu[:19], "%Y-%m-%d %H:%M:%S")).days
+            except Exception:
+                pass
         have = {u["name"].lower() for u in users}
         orphans = [{"name": r[0], "meetings": r[1]} for r in c.execute(
             "SELECT created_by, COUNT(*) FROM meetings WHERE created_by!='' GROUP BY created_by ORDER BY created_by")
             if r[0].lower() not in have]
     pools = [GEMINI_POOL] + [p for p in (LIVE_POOL, TR_POOL) if p is not GEMINI_POOL]
     pools = list({id(p): p for p in pools}.values())
-    return {"users": users, "orphans": orphans, "online": sum(u["online"] for u in users),
+    return {"users": users, "orphans": orphans, "online": sum(u["online"] for u in users), "inactive_days": INACTIVE_DAYS,
             "keys": [p.status() for p in pools if p.keys]}
 
 
@@ -2051,15 +2384,19 @@ def update_user(name: str, body: UserPatch, request: Request):
             raise HTTPException(400, "ปิดบัญชีหรือถอดสิทธิ์ผู้ดูแลของตัวเองไม่ได้")
         if body.password is not None:
             check_new_pw(body.password)
+            c.execute("UPDATE users SET last_active=? WHERE name=?", (now(), name))
             c.execute("UPDATE users SET pw_hash=? WHERE name=?", (hash_pw(body.password), name))
             c.execute("DELETE FROM sessions WHERE name=?" + (" AND token!=?" if is_me else ""),
                       (name, request.cookies.get(COOKIE) or "") if is_me else (name,))
         if body.is_admin is not None:
             c.execute("UPDATE users SET is_admin=? WHERE name=?", (int(body.is_admin), name))
         if body.approve:
-            c.execute("UPDATE users SET pending=0 WHERE name=?", (name,))
+            c.execute("UPDATE users SET pending=0, last_active=? WHERE name=?", (now(), name))
         if body.disabled is not None:
-            c.execute("UPDATE users SET disabled=? WHERE name=?", (int(body.disabled), name))
+            # เปิดใช้อีกครั้ง → นับวันใช้งานใหม่ (ไม่ให้ถูกระงับซ้ำทันที)
+            c.execute("UPDATE users SET disabled=?, disabled_reason=?, last_active=CASE WHEN ?=0 THEN ? ELSE last_active END "
+                      "WHERE name=?", (int(body.disabled), "" if not body.disabled else "admin",
+                                       int(body.disabled), now(), name))
             if body.disabled:
                 c.execute("DELETE FROM sessions WHERE name=?", (name,))
         if body.rename is not None:
@@ -2251,7 +2588,7 @@ def get_meeting(mid: int):
     r = load_report(mid)
     with conn() as c:
         r["jobs"] = [dict(x) for x in c.execute(
-            "SELECT * FROM jobs WHERE meeting_id=? AND status IN ('queued','running') ORDER BY created_at", (mid,))]
+            "SELECT * FROM jobs WHERE meeting_id=? AND status IN ('queued','running','waiting') ORDER BY created_at", (mid,))]
     return r
 
 
@@ -2342,8 +2679,8 @@ def media_file(media_id: int):
         med = c.execute("SELECT * FROM media WHERE id=?", (media_id,)).fetchone()
     if not med:
         raise HTTPException(404, "ไม่พบไฟล์")
-    p = Path(med["play_path"] or med["stored_path"])
-    if not p.exists():
+    p = file_in_data(med["play_path"]) or file_in_data(med["stored_path"])
+    if not p or not p.is_file():
         raise HTTPException(404, "ไฟล์หายจากดิสก์")
     return FileResponse(p)
 
@@ -2389,6 +2726,14 @@ def delete_segment(sid: int):
     with conn() as c:
         c.execute("DELETE FROM segments WHERE id=?", (sid,))
     return {"ok": True}
+
+
+@app.post("/api/jobs/{jid}/retry")
+def retry_job_now(jid: str):
+    with conn() as c:
+        n = c.execute("UPDATE jobs SET retry_at=?, message='กำลังลองใหม่...' WHERE id=? AND status='waiting'",
+                      ("2000-01-01 00:00:00", jid)).rowcount
+    return {"ok": bool(n)}
 
 
 @app.get("/api/jobs/{jid}")
@@ -2800,6 +3145,8 @@ class LiveTrIn(BaseModel):
 
 @app.post("/api/live-translate")
 async def live_translate(body: LiveTrIn):
+    if not LIVE_TRANSCRIBE:
+        raise HTTPException(403, "ปิดข้อความสดไว้ (LIVE_TRANSCRIBE=0 ใน .env)")
     texts = (body.texts or ([body.text] if body.text else []))[:12]
     want = [i for i, t in enumerate(texts) if needs_thai(t)]
     out = [""] * len(texts)
@@ -2857,7 +3204,7 @@ async def live_caption(mid: int, request: Request, file: UploadFile = File(...),
 # 7.1) ห้องประชุมออนไลน์ — WebSocket ส่งสัญญาณ WebRTC
 #      (เซิร์ฟเวอร์แค่ส่งต่อข้อความนัดเชื่อมต่อ ภาพ/เสียงวิ่งตรงระหว่างเครื่อง)
 # ════════════════════════════════════════════════════════════════════
-REACTIONS = {"👍", "👏", "😂", "❤️", "🎉", "😮", "🙏"}
+REACTIONS = {"\U0001F44D", "\U0001F44F", "\U0001F602", "\u2764\ufe0f", "\U0001F389", "\U0001F62E", "\U0001F64F"}
 ROOMS: dict = {}  # meeting_id → {"peers": {peer_id: {"ws", "name", "state"}}, "rec": None | {...}}
 
 
@@ -2985,6 +3332,8 @@ async def room_ws(ws: WebSocket, mid: int):
 
 
 async def room_translate(mid: int, cid: str, text: str):
+    if not LIVE_TRANSCRIBE:
+        return
     try:
         th = await asyncio.to_thread(translate_live_text, text)
     except Exception as e:
@@ -3081,6 +3430,9 @@ if __name__ == "__main__":
     for ip in lan_ips():
         print(f"    {scheme}://{ip}:{PORT}")
     print(f"  LLM: {llm_label()} | ถอดเสียง: {tx_label()}")
+    _ff_ok = bool(shutil.which(FFMPEG) or Path(FFMPEG).is_file())
+    print(f"  ffmpeg: {FFMPEG}" if _ff_ok else
+          f"  [ผิดพลาด] ไม่พบ ffmpeg ({FFMPEG}) — ถอดเสียงไม่ได้ ใส่ FFMPEG_PATH=C:\\ffmpeg\\bin\\ffmpeg.exe ใน .env")
     print(key_plan() + "\n")
     if PUBLIC_URL:
         print(f"  ที่อยู่สาธารณะ: {PUBLIC_URL}")

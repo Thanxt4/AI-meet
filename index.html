@@ -354,7 +354,7 @@ body.logged-out nav.main, body.logged-out .who, body.logged-out footer{display:n
 
 <script>
 'use strict';
-const APP_VER = '2026-10-16 (v30 แปล transcript ทนขึ้น)';   // ดูเวอร์ชันได้ที่บรรทัดล่างสุดของหน้าเว็บ
+const APP_VER = '2026-10-16 (v37 ระงับบัญชีไม่ใช้งาน 14 วัน)';   // ดูเวอร์ชันได้ที่บรรทัดล่างสุดของหน้าเว็บ
 /* ────────────── ค่าพื้นฐาน ────────────── */
 const STATUS = {pending:'ค้าง', in_progress:'กำลังทำ', done:'เสร็จ'};
 const NA = 'ไม่ระบุ';
@@ -465,6 +465,7 @@ async function openUsers(){
     if(box.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;   // กำลังพิมพ์อยู่ ไม่รีเฟรช
     let d; try{ d = await api('/api/users'); }catch(e){ box.innerHTML=`<div class="notice err">${esc(e.message)}</div>`; return; }
     const pend = d.users.filter(u=>u.pending), act = d.users.filter(u=>!u.pending);
+    if(d.inactive_days!=null) INACTIVE_DAYS = d.inactive_days;
     box.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:.6rem"><h3 style="margin:0">จัดการผู้ใช้</h3><button class="btn" data-close>ปิด</button></div>
       <form id="u-add" class="row" style="align-items:flex-end;margin-bottom:1rem">
         <div style="flex:1;min-width:150px"><label class="small">ชื่อ (ใช้ล็อกอิน)</label><input name="name" required maxlength="60" placeholder="เช่น สมชาย"></div>
@@ -479,19 +480,19 @@ async function openUsers(){
           <td><div class="row"><button class="btn sm primary" data-act="ok">อนุมัติ</button><button class="btn sm danger" data-act="no">ปฏิเสธ</button></div></td></tr>`).join('')}</tbody></table></div>`:''}
       <div class="u-sum"><span><span class="dot on"></span>ออนไลน์ตอนนี้ <b>${d.online}</b> คน</span>
         ${act.filter(u=>u.recording).length?`<span><span class="dot rec"></span>กำลังอัดเสียง <b>${act.filter(u=>u.recording).length}</b> คน</span>`:''}
-        <span>สมาชิกทั้งหมด <b>${act.length}</b> คน</span><span class="small">(อัปเดตทุก 15 วินาที)</span></div>
+        <span>สมาชิกทั้งหมด <b>${act.length}</b> คน</span><span class="small">(อัปเดตทุก 15 วินาที)</span>${d.inactive_days?`<span class="small">ไม่ได้ใช้งานเกิน ${d.inactive_days} วัน = ระงับอัตโนมัติ (ยกเว้นผู้ดูแล)</span>`:''}</div>
       ${(d.keys||[]).map(p=>`<div class="u-sum" style="margin-top:-.4rem">
         <span>API key Gemini (${esc(p.name)}): ใช้ได้ <b>${p.ok}</b> / ${p.total} ตัว</span>
         ${p.keys.map(k=>`<span title="${esc(k.resting.map(r=>`${r.model}: ${r.daily?'โควตารายวันหมด':'โควตาต่อนาทีเต็ม'} อีก ${Math.ceil(r.sec/60)} นาที`).join('\n'))}"><span class="dot ${k.ok?'on':'rec'}" style="animation:none"></span>${esc(k.key)}</span>`).join('')}
       </div>`).join('')}
       <table class="utbl"><thead><tr><th>ชื่อ</th><th>สถานะ</th><th>การประชุม</th><th>ใช้งานล่าสุด</th><th></th></tr></thead><tbody>
-      ${act.map(u=>`<tr data-n="${esc(u.name)}"><td><b>${esc(u.name)}</b>${u.is_admin?'<span class="tag">ผู้ดูแล</span>':''}${u.disabled?'<span class="tag off">ปิดใช้งาน</span>':''}</td>
+      ${act.map(u=>`<tr data-n="${esc(u.name)}"><td><b>${esc(u.name)}</b>${u.is_admin?'<span class="tag">ผู้ดูแล</span>':''}${u.disabled?`<span class="tag off">${u.disabled_reason==='inactive'?'ระงับ: ไม่ได้ใช้งานนาน':'ปิดใช้งาน'}</span>`:''}</td>
         <td class="small">${statusOf(u)}</td>
         <td>${u.meetings}</td><td class="small muted">${lastSeen(u)}</td>
         <td><div class="row">
           <button class="btn sm" data-act="pw">ตั้งรหัสใหม่</button>
           ${u.name.toLowerCase()===ME.toLowerCase()?'':`<button class="btn sm" data-act="admin">${u.is_admin?'ถอดผู้ดูแล':'ให้เป็นผู้ดูแล'}</button>
-          <button class="btn sm" data-act="dis">${u.disabled?'เปิดใช้':'ปิดใช้'}</button>
+          <button class="btn sm ${u.disabled?'primary':''}" data-act="dis">${u.disabled?'เปิดใช้':'ปิดใช้'}</button>
           <button class="btn sm danger" data-act="del">ลบ</button>`}
         </div></td></tr>`).join('')}
       </tbody></table>
@@ -522,11 +523,16 @@ async function openUsers(){
   await load();
   const iv = setInterval(()=>{ if(!document.body.contains(m)){ clearInterval(iv); refreshPendingBadge(); return; } load(); }, 15000);
 }
+let INACTIVE_DAYS = 14;
 function statusOf(u){
-  if(u.disabled) return '<span class="dot"></span>ปิดใช้งาน';
+  if(u.disabled) return u.disabled_reason==='inactive'
+    ? `<span class="dot"></span>ระงับ — ไม่ได้ใช้งานเกิน ${INACTIVE_DAYS} วัน<br><span class="muted">กด "เปิดใช้" เพื่อให้กลับมาใช้ได้</span>`
+    : '<span class="dot"></span>ปิดใช้งาน';
+  const warn = (!u.is_admin && INACTIVE_DAYS>0 && u.days_idle!=null && u.days_idle >= INACTIVE_DAYS-3)
+    ? `<br><span style="color:var(--hold)">ไม่ได้ใช้ ${u.days_idle} วัน · จะถูกระงับในอีก ${Math.max(0, INACTIVE_DAYS-u.days_idle)} วัน</span>` : '';
   if(u.recording) return '<span class="dot rec"></span><b>กำลังอัดเสียง</b>';
   if(u.online) return '<span class="dot on"></span>ออนไลน์' + (u.jobs?` · ถอดเสียง/สรุป ${u.jobs} งาน`:'');
-  return '<span class="dot"></span>ออฟไลน์' + (u.jobs?` · มีงานค้าง ${u.jobs}`:'');
+  return '<span class="dot"></span>ออฟไลน์' + (u.jobs?` · มีงานค้าง ${u.jobs}`:'') + warn;
 }
 function lastSeen(u){
   if(u.online) return 'ตอนนี้';
@@ -794,7 +800,7 @@ async function uploadFiles(files){
   const title = ($('#mt-title')?.value||'').trim() || titleFromFile(files[0].name);
   const lang = $('#mt-lang')?.value || 'th';
   try{
-    const r = await api('/api/meetings',{method:'POST', body:{title, start_at:localNowInput(), language:lang, participants:[ME]}});
+    const r = await api('/api/meetings',{method:'POST', body:{title, start_at:localNowInput(), language:lang, participants:[]}});
     try{ localStorage.setItem('mn_lang', lang); }catch{}
     setCurMeeting(r.id); pendingFiles = {mid:r.id, files};
     location.hash='#/m/'+r.id;
@@ -807,7 +813,7 @@ async function startFromBlank(withMic){
   const lang = $('#mt-lang')?.value || 'th';
   if(!disp.getAudioTracks().length) return startSystemRecording(0, title, withMic, disp);   // แสดงวิธีเปิดเสียงระบบ
   try{
-    const r = await api('/api/meetings',{method:'POST', body:{title, start_at:localNowInput(), language:lang, participants:[ME]}});
+    const r = await api('/api/meetings',{method:'POST', body:{title, start_at:localNowInput(), language:lang, participants:[]}});
     try{ localStorage.setItem('mn_lang', lang); }catch{}
     setCurMeeting(r.id);
     if(await startSystemRecording(r.id, title, withMic, disp)) location.hash='#/m/'+r.id;
@@ -863,7 +869,7 @@ async function reloadMeeting(parts=['transcript','summary','items']){
 }
 
 /* ---- ส่วนอัดเสียงประชุม (Teams / Zoom / Meet) ---- */
-const autoSumHtml = () => `<label class="check"><input type="checkbox" class="auto-sum" ${autoSum?'checked':''}> ถอดเสียงเสร็จแล้วให้ AI สรุปการประชุมต่ออัตโนมัติ</label>`;
+const autoSumHtml = () => `<label class="check"><input type="checkbox" class="auto-sum" ${autoSum?'checked':''}> ถอดเสียงเสร็จแล้วให้ AI สรุปต่ออัตโนมัติ <span class="muted small">(ประชุมภาษาอังกฤษ: แปลเป็นไทยก่อนแล้วค่อยสรุป)</span></label>`;
 function bindAutoSum(el){ $$('.auto-sum', el).forEach(c=>c.onchange=()=>setAutoSum(c.checked)); }
 function renderTab(){
   const box = $('#tab-body'); if(!box) return; const id = M?.meeting.id || 0;
@@ -895,7 +901,7 @@ function renderTab(){
           <label class="drop" id="drop"><input type="file" id="file" hidden multiple accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.webm,.ogg,.mov,.mkv,.aac,.flac">
             <b>เลือกไฟล์</b> หรือลากไฟล์มาวางที่นี่<div class="muted small">mp3, m4a, wav, mp4, mov ฯลฯ เลือกได้หลายไฟล์ถ้าเป็นการประชุมเดียวกัน</div></label></div>
         ${autoSumHtml()}
-        ${(META.live||SpeechRec)?`<label class="check"><input type="checkbox" id="live-on" ${pref('mn_live', true)?'checked':''}> แสดงข้อความสดระหว่างอัด (ขึ้นทีละคำขณะพูด)</label>`:''}
+        ${META.live?`<label class="check"><input type="checkbox" id="live-on" ${pref('mn_live', true)?'checked':''}> แสดงข้อความสดระหว่างอัด (ขึ้นทีละคำขณะพูด)</label>`:''}
         ${secure?'':`<div class="notice">เบราว์เซอร์อนุญาตให้ใช้ไมค์เฉพาะเว็บที่เป็น <b>https://</b> หรือเปิดบนเครื่องเซิร์ฟเวอร์เอง (localhost) — ให้ผู้ดูแลรัน <code>python main.py --make-cert</code> แล้วเข้าเว็บด้วย https:// (ดูคู่มือ)</div>`}`;
       if(secure && $('#rec-sys')) $('#rec-sys').onclick = ()=>{ const mic=$('#sys-mic').checked; setPref('mn_sys_mic', mic); M ? startSystemRecording(M.meeting.id, M.meeting.title, mic) : startFromBlank(mic); };
       bindAutoSum(box);
@@ -1019,8 +1025,10 @@ function sysLevel(r, s, m){
   bar('#lv-s', s); bar('#lv-m', m);
   const w=$('#sys-warn');
   if(w){
-    const silent = Date.now() - (r.heard||r.started) > 20000;
-    w.innerHTML = silent ? '<div class="notice">ยังไม่ได้ยินเสียงจากประชุมเลย 20 วินาที — ตรวจว่าเปิด "แชร์เสียงของระบบ" แล้ว และเสียง Teams ไม่ได้ปิดอยู่ (ถ้าเพิ่งเริ่ม ยังไม่มีใครพูด ข้ามได้)</div>' : '';
+    const silent = Date.now() - (r.heard||r.started) > 12000;
+    const html = silent ? '<div class="notice err"><b>⚠ ไม่ได้ยินเสียงจากหน้าจอ</b> — ไฟล์ที่อัดจะเงียบและถอดเสียงไม่ได้ ตรวจว่าตอนเลือกแชร์ เลือก "ทั้งหน้าจอ" และเปิดสวิตช์ "แชร์เสียงของระบบ" แล้ว และเสียงในเครื่องไม่ได้ปิดอยู่ (ถ้าไม่แน่ใจ กดหยุด แล้วอัดใหม่)</div>' : '';
+    if(w.innerHTML !== html) w.innerHTML = html;
+    if(silent && !r.warnedSilent){ r.warnedSilent = true; toast('ไม่ได้ยินเสียงจากหน้าจอ — ตรวจการแชร์เสียงของระบบ', 6000); }
   }
   // ฉันพูด = ไมค์ดังพอ และดังกว่าเสียงลำโพงที่ไมค์อาจรับเข้ามา (กันนับเสียงคนอื่นเป็นเสียงเรา)
   const talking = r.hasMic && r.micOn && m>.03 && m > s*.8;
@@ -1094,7 +1102,12 @@ function trackJob(job){
   const label = {summarize:'AI สรุปการประชุม', transcribe:'ถอดเสียง', translate_tx:'แปล transcript', translate_sum:'แปลสรุป'}[job.type] || 'งาน';
   let lastPartial = job.partial || '';
   const partTxt = j => !j.partial ? '' : j.type==='transcribe' ? ` — ถอดเสร็จแล้ว ${esc(j.partial)} ช่วง ข้อความขึ้นด้านล่าง` : j.type==='translate_tx' ? ` — แปลเสร็จแล้ว ${esc(j.partial)} ส่วน` : '';
-  const paint = j=>{ el.innerHTML = `<div class="row" style="justify-content:space-between"><b>${label}</b><span class="muted small">${Math.round((j.progress||0)*100)}%</span></div><div class="small muted">${esc(j.message||'')}${partTxt(j)}</div><div class="bar"><i style="width:${(j.progress||0)*100}%"></i></div>`; };
+  const paint = j=>{
+    const wait = j.status==='waiting';
+    const html = `<div class="row" style="justify-content:space-between"><b>${label}${wait?' <span class="tag">รอ API — ลองต่ออัตโนมัติ</span>':''}</b><span class="muted small">${Math.round((j.progress||0)*100)}%</span></div><div class="small muted">${esc(j.message||'')}${wait?'':partTxt(j)}</div><div class="bar"><i style="width:${(j.progress||0)*100}%"></i></div>${wait?'<div class="row" style="margin-top:.4rem"><button class="btn sm" data-retry>ลองตอนนี้เลย</button><span class="small muted">ปิดหน้านี้ได้ ระบบจะทำต่อเองเมื่อ API กลับมาใช้ได้</span></div>':''}`;
+    if(el._h===html) return; el._h=html; el.innerHTML=html;
+    const b=$('[data-retry]',el); if(b) b.onclick=async()=>{ b.disabled=true; b.textContent='กำลังลองใหม่...'; try{ await api('/api/jobs/'+job.id+'/retry',{method:'POST'}); }catch(e){ toast(e.message); } };
+  };
   paint(job);
   if(job.type==='summarize' || job.type==='translate_sum') renderSummary();
   if(job.type==='translate_tx') renderTxActions();
@@ -1383,7 +1396,7 @@ if(this.n===1600){this.port.postMessage({pcm:this.buf.slice(0),rms:Math.sqrt(thi
 registerProcessor('cap',C);`;
 const LIVE = {MAX:80, MIN:12, SIL:5, PRE:3, STEP:15};   // หน่วย 100 ms: ยาวสุด 8 วิ, สั้นสุด 1.2 วิ, ส่งถอดระหว่างพูดทุก 1.5 วิ, เงียบ 0.4 วิ = จบประโยค
 let liveCap = null;
-const liveOn = ()=> pref('mn_live', true);
+const liveOn = ()=> !!META.live && pref('mn_live', true);   // ปิดใน .env (LIVE_TRANSCRIBE=0) = ไม่มีหน้าต่างข้อความสดเลย
 function liveLangInit(){
   if(M?.meeting?.language==='en') return 'en';
   try{ return localStorage.getItem('mn_live_lang')==='en' ? 'en' : 'th'; }catch{ return 'th'; }
