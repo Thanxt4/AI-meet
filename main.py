@@ -2054,7 +2054,7 @@ async def lifespan(_app):
 app = FastAPI(title=APP_NAME, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/fonts", StaticFiles(directory=str(FONT_DIR)), name="fonts")
 
-PUBLIC_API = {"/api/login", "/api/me", "/api/auth-info", "/api/register"}
+PUBLIC_API = {"/api/login", "/api/me", "/api/auth-info", "/api/register", "/api/forgot-password"}
 
 # ใครกำลังใช้งานอยู่ (เก็บในหน่วยความจำ): ชื่อ → {t: เวลาล่าสุด, ip, rec: เวลาที่ส่งเสียงอัดล่าสุด}
 ACTIVE: dict = {}
@@ -2297,6 +2297,28 @@ def change_password(body: PasswordIn, request: Request):
         c.execute("DELETE FROM sessions WHERE name=? AND token!=?", (me_, request.cookies.get(COOKIE) or ""))
     return {"ok": True}
 
+
+
+# ---------- ลืมรหัสผ่าน: ตั้งรหัสใหม่ได้ทันทีจากหน้าเข้าสู่ระบบ (ไม่ต้องรู้รหัสเดิม) ----------
+class ForgotIn(BaseModel):
+    name: str
+    password: str
+
+
+@app.post("/api/forgot-password")
+def forgot_password(body: ForgotIn):
+    name = clean_name(body.name)
+    with conn() as c:
+        u = c.execute("SELECT name, pending FROM users WHERE name=?", (name,)).fetchone()
+        if not u:
+            raise HTTPException(404, "ไม่พบบัญชีชื่อนี้ — ตรวจตัวสะกดของชื่ออีกครั้ง")
+        if u["pending"]:
+            raise HTTPException(403, "บัญชีนี้รอผู้ดูแลอนุมัติ — ติดต่อผู้ดูแลระบบ")
+        check_new_pw(body.password)
+        c.execute("UPDATE users SET pw_hash=? WHERE name=?", (hash_pw(body.password), u["name"]))
+        c.execute("DELETE FROM sessions WHERE name=?", (u["name"],))   # ออกจากระบบทุกเครื่องที่ใช้รหัสเดิม
+    print(f"  [ลืมรหัสผ่าน] ตั้งรหัสผ่านใหม่ให้บัญชี {u['name']}")
+    return {"ok": True, "name": u["name"]}
 
 # ---------- จัดการผู้ใช้ (ผู้ดูแล) ----------
 class UserIn(BaseModel):

@@ -74,6 +74,7 @@
 
 /* ═══════════ Base ═══════════ */
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 html{scroll-behavior:smooth}
 body{background:var(--steel);color:var(--ink);font-family:'Plex Thai','SarabunLocal','Leelawadee UI',Tahoma,sans-serif;font-size:15.5px;line-height:1.6;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
@@ -703,7 +704,7 @@ async function showLogin(){
       <div class="field"><label>รหัสผ่าน</label><input name="password" type="password" required autocomplete="current-password"></div>
       <div id="login-err"></div>
       <button class="btn primary lg" type="submit" style="width:100%">เข้าสู่ระบบ</button>
-      <p class="muted small" style="margin:.9rem 0 0">${canSignup?'ยังไม่มีบัญชี? กดแท็บ "สมัครสมาชิก" ด้านบน · ':''}ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ</p>
+      <p class="muted small" style="margin:.9rem 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem"><span>${canSignup?'ยังไม่มีบัญชี? กดแท็บ "สมัครสมาชิก" ด้านบน':''}</span><a href="#" id="to-forgot">ลืมรหัสผ่าน?</a></p>
     </form>
     ${canSignup?`<form id="reg" hidden>
       <div class="field"><label>ชื่อของคุณ (ใช้ล็อกอิน และเป็นชื่อผู้พูดในบทถอดเสียง)</label><input name="name" required maxlength="60" autocomplete="username" placeholder="เช่น สมชาย (QC)"></div>
@@ -714,8 +715,35 @@ async function showLogin(){
       <button class="btn primary lg" type="submit" style="width:100%">สมัครสมาชิก</button>
       <p class="muted small" style="margin:.9rem 0 0">${info.signup==='approve'?'สมัครแล้วต้องรอผู้ดูแลอนุมัติก่อน จึงจะเข้าใช้งานได้':'สมัครแล้วเข้าใช้งานได้ทันที'}</p>
     </form>`:''}
+    <form id="forgot" hidden>
+      <h3 style="margin:0 0 .3rem">ตั้งรหัสผ่านใหม่</h3>
+      <p class="muted small" style="margin:0 0 1rem">ใส่ชื่อบัญชีของคุณ แล้วตั้งรหัสผ่านใหม่ได้ทันที</p>
+      <div class="field"><label>ชื่อของคุณ</label><input name="name" required maxlength="60" autocomplete="username" placeholder="ชื่อที่ใช้เข้าสู่ระบบ"></div>
+      <div class="field"><label>รหัสผ่านใหม่ (อย่างน้อย ${MIN_PW} ตัว)</label><input name="password" type="password" required minlength="${MIN_PW}" autocomplete="new-password"></div>
+      <div class="field"><label>ยืนยันรหัสผ่านใหม่</label><input name="password2" type="password" required autocomplete="new-password"></div>
+      <div id="fg-err"></div>
+      <button class="btn primary lg" type="submit" style="width:100%">ตั้งรหัสผ่านใหม่</button>
+      <p class="muted small" style="margin:.9rem 0 0"><a href="#" id="fg-back">กลับไปหน้าเข้าสู่ระบบ</a></p>
+    </form>
   </div></div></div>`;
-  const f=$('#login'), g=$('#reg');
+  const f=$('#login'), g=$('#reg'), fg=$('#forgot'), tabs=$('.login-tabs');
+  const showForgot = on=>{ f.hidden=on; if(g) g.hidden=true; fg.hidden=!on; if(tabs) tabs.hidden=on;
+    if(on){ fg.name.value=f.name.value; (fg.name.value?fg.password:fg.name).focus(); $('#fg-err').innerHTML=''; }
+    else{ $$('.login-tabs button').forEach(x=>x.classList.toggle('on', x.dataset.tab==='login')); f.name.focus(); } };
+  $('#to-forgot').onclick = e=>{ e.preventDefault(); showForgot(true); };
+  $('#fg-back').onclick = e=>{ e.preventDefault(); showForgot(false); };
+  fg.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const err = m => $('#fg-err').innerHTML = `<div class="notice err">${esc(m)}</div>`;
+    if(fg.password.value!==fg.password2.value) return err('รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน');
+    try{
+      const r = await api('/api/forgot-password',{method:'POST', body:{name:fg.name.value, password:fg.password.value}});
+      try{ localStorage.setItem('mn_last_name', r.name); }catch{}
+      f.name.value=r.name; f.password.value=fg.password.value; fg.reset(); showForgot(false);
+      $('#login-err').innerHTML = '<div class="notice ok">ตั้งรหัสผ่านใหม่แล้ว — กด "เข้าสู่ระบบ" ได้เลย</div>';
+      $('#login button[type=submit]').focus();
+    }catch(e2){ err(e2.message); }
+  });
   (last ? f.password : f.name).focus();
   $$('.login-tabs button').forEach(b=>b.onclick=()=>{
     $$('.login-tabs button').forEach(x=>x.classList.toggle('on', x===b));
