@@ -2149,7 +2149,7 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "?"
 
 
-# กันเดารหัสผ่าน: ผิดเกิน 8 ครั้งใน 15 นาที (ต่อ IP หรือต่อชื่อ) → ล็อก 15 นาที
+# นับจำนวนครั้งต่อ IP (ใช้กันสมัครสมาชิกรัวๆ) — ใส่รหัสผ่านผิดได้ไม่จำกัดครั้ง
 _FAILS: dict = {}
 FAIL_MAX, FAIL_WINDOW = 8, 15 * 60
 
@@ -2196,14 +2196,9 @@ def me(request: Request):
 @app.post("/api/login")
 def login(body: LoginIn, request: Request):
     name = clean_name(body.name)
-    keys = ("ip:" + client_ip(request), "name:" + name.lower())
-    if any(_fail_count(k) >= FAIL_MAX for k in keys):
-        raise HTTPException(429, "ใส่รหัสผิดหลายครั้งเกินไป — รอ 15 นาทีแล้วลองใหม่")
     with conn() as c:
         u = c.execute("SELECT * FROM users WHERE name=?", (name,)).fetchone()
     if not u or not check_pw(body.password, u["pw_hash"]):
-        for k in keys:
-            _FAILS.setdefault(k, []).append(time.time())
         time.sleep(0.5)
         raise HTTPException(403, "ชื่อหรือรหัสผ่านไม่ถูกต้อง")
     if u["pending"]:
@@ -2216,8 +2211,6 @@ def login(body: LoginIn, request: Request):
     if u["disabled"]:
         raise HTTPException(403, INACTIVE_MSG if (u["disabled_reason"] or "") == "inactive"
                             else "บัญชีนี้ถูกปิดใช้งาน — ติดต่อผู้ดูแลระบบ")
-    for k in keys:
-        _FAILS.pop(k, None)
     return start_session(request, u["name"], bool(u["is_admin"]))
 
 

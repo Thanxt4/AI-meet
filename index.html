@@ -696,7 +696,7 @@ async function showLogin(){
         <li><i>${ICON.doc}</i>AI สรุป แล้วส่งออกเป็น PDF / Word</li></ul>
     </div>
     <div class="login-card">
-    <h2>ยินดีต้อนรับ 👋</h2><p class="sub">${last?`ยินดีต้อนรับกลับมา ${esc(last)} — ใส่รหัสผ่านเพื่อเข้าใช้งาน`:'เข้าสู่ระบบเพื่อเริ่มบันทึกการประชุมของทีม'}</p>
+    <h2>ยินดีต้อนรับ</h2><p class="sub">${last?`ยินดีต้อนรับกลับมา ${esc(last)} — ใส่รหัสผ่านเพื่อเข้าใช้งาน`:'เข้าสู่ระบบเพื่อเริ่มบันทึกการประชุมของทีม'}</p>
     ${canSignup?`<div class="login-tabs"><button type="button" data-tab="login" class="on">เข้าสู่ระบบ</button><button type="button" data-tab="reg">สมัครสมาชิก</button></div>`:''}
     <form id="login">
       <div class="field"><label>ชื่อของคุณ</label><input name="name" required maxlength="60" autocomplete="username" value="${esc(last)}" placeholder="เช่น สมชาย (QC)"></div>
@@ -883,7 +883,7 @@ async function openHistory(){
   if($('#hist')) return;
   const el=document.createElement('div'); el.id='hist';
   el.innerHTML = `<div class="hist-back"></div><aside class="hist-panel" role="dialog" aria-label="ประวัติการประชุม">
-    <div class="hist-head"><b>ประวัติการประชุม</b><button class="icon-btn" id="hist-x" title="ปิด (Esc)" aria-label="ปิด">✕</button></div>
+    <div class="hist-head"><b>ประวัติการประชุม</b><button class="icon-btn" id="hist-x" title="ปิด (Esc)" aria-label="ปิด">${ICON.x}</button></div>
     <div class="hist-search"><input type="search" id="hist-q" placeholder="ค้นหาหัวข้อ เนื้อหา หรือสรุป"></div>
     <div class="hist-list" id="hist-list"><div class="empty small">กำลังโหลด...</div></div></aside>`;
   document.body.appendChild(el);
@@ -1033,7 +1033,7 @@ function renderTab(){
       box.innerHTML = `<div class="rec-box"><span class="dot" ${rec.paused?'style="animation:none;opacity:.4"':''}></span><span class="rec-time" id="rec-time">${fmtTs(recElapsed())}</span>
         ${sys?'<b>กำลังอัดเสียงประชุม (Teams / Zoom)</b>':''}
         ${sys?`<button class="btn ${micLive()?'':'mic-off'}" id="rec-mic" title="มีผลเฉพาะไฟล์ที่อัด — ไม่ได้ปิดไมค์ใน Teams">${micLive()?ICON.mic+' ปิดไมค์':ICON.micOff+' เปิดไมค์'}</button>`:''}
-        <button class="btn" id="rec-pause">${rec.paused?'▶ อัดต่อ':'❚❚ พัก'}</button><button class="btn rec" id="rec-stop">${ICON.stop} หยุดและถอดเสียง</button></div>
+        <button class="btn" id="rec-pause">${rec.paused?ICON.play+' อัดต่อ':ICON.pause+' พัก'}</button><button class="btn rec" id="rec-stop">${ICON.stop} หยุดและถอดเสียง</button></div>
         ${sys?`<div class="lvls"><span>เสียงจากประชุม</span><div class="lvl" id="lv-s"><i></i></div><span>ไมค์ของฉัน${micLive()?'':' <b style="color:var(--reject)">(ปิดอยู่)</b>'}</span><div class="lvl ${micLive()?'':'dead'}" id="lv-m"><i></i></div></div>
           <p class="muted small" style="margin:.2rem 0 0">ปุ่มปิด/เปิดไมค์มีผลเฉพาะเสียงในไฟล์ที่อัด ไม่ได้ปิดไมค์ใน Teams — ปิดไมค์ใน Teams ด้วยถ้าไม่ต้องการให้คนในประชุมได้ยิน</p>
           <div id="sys-warn"></div>
@@ -1180,7 +1180,7 @@ function sysLevel(r, s, m){
   const w=$('#sys-warn');
   if(w){
     const silent = Date.now() - (r.heard||r.started) > 12000;
-    const html = silent ? '<div class="notice err"><b>⚠ ไม่ได้ยินเสียงจากหน้าจอ</b> — ไฟล์ที่อัดจะเงียบและถอดเสียงไม่ได้ ตรวจว่าตอนเลือกแชร์ เลือก "ทั้งหน้าจอ" และเปิดสวิตช์ "แชร์เสียงของระบบ" แล้ว และเสียงในเครื่องไม่ได้ปิดอยู่ (ถ้าไม่แน่ใจ กดหยุด แล้วอัดใหม่)</div>' : '';
+    const html = silent ? '<div class="notice err"><b>ไม่ได้ยินเสียงจากหน้าจอ</b> — ไฟล์ที่อัดจะเงียบและถอดเสียงไม่ได้ ตรวจว่าตอนเลือกแชร์ เลือก "ทั้งหน้าจอ" และเปิดสวิตช์ "แชร์เสียงของระบบ" แล้ว และเสียงในเครื่องไม่ได้ปิดอยู่ (ถ้าไม่แน่ใจ กดหยุด แล้วอัดใหม่)</div>' : '';
     if(w.innerHTML !== html) w.innerHTML = html;
     if(silent && !r.warnedSilent){ r.warnedSilent = true; toast('ไม่ได้ยินเสียงจากหน้าจอ — ตรวจการแชร์เสียงของระบบ', 6000); }
   }
@@ -1346,7 +1346,7 @@ function renderTranscript(){
     const spks = [...new Set(segs.map(s=>s.speaker).filter(Boolean))];
     return `<div class="media-head"><span class="name">${esc(md.filename)}${md.kind==='record'?' <span class="chip gray">อัดเสียง</span>':''}${md.uploaded_by?` <span class="by">อัปโหลดโดย ${esc(md.uploaded_by)}</span>`:''}</span>
         ${md.duration?`<span class="chip gray">${fmtTs(md.duration)}</span>`:''}
-        <button class="btn sm" data-play="${md.id}">▶ เล่น</button>
+        <button class="btn sm" data-play="${md.id}">${ICON.play} เล่น</button>
         <button class="btn sm" data-retx="${md.id}" title="ถอดเสียงใหม่ (ข้อความที่แก้ไว้ของไฟล์นี้จะถูกแทนที่)">ถอดใหม่</button>
         <button class="btn sm danger" data-delmedia="${md.id}">ลบ</button></div>
       ${spks.length?`<div class="spk-legend">ผู้พูด: ${spks.map(n=>`<button data-spkren="${md.id}" data-name="${esc(n)}" style="--c:${spkColor(n)}" title="คลิกเพื่อเปลี่ยนชื่อ">${esc(n)}</button>`).join('')}${spks.some(isUnknownSpk)?'<span>— คลิกชื่อเพื่อเปลี่ยน "ผู้พูด 1" เป็นชื่อจริง</span>':''}</div>`:''}
@@ -1535,6 +1535,9 @@ const ICON = {
   history: _sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>'),
   link: _sv('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
   plus: _sv('<path d="M12 5v14M5 12h14"/>'),
+  play: _sv('<path d="M7 5v14l11-7z"/>', true),
+  pause: _sv('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>', true),
+  x: _sv('<path d="M6 6l12 12M18 6 6 18"/>'),
   cal: _sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
   globe: _sv('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
   caret: _sv('<path d="m6 9 6 6 6-6"/>'),
