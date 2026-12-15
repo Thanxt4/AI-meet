@@ -70,6 +70,12 @@ if "%NEED_INSTALL%"=="0" (
     if errorlevel 1 set "NEED_INSTALL=1"
 )
 
+rem Local Whisper is needed only when .env has no TRANSCRIBE_PROVIDER or sets it to local
+set "WANT_WHISPER=1"
+if exist ".env" findstr /r /i /c:"^ *TRANSCRIBE_PROVIDER *= *[a-z]" ".env" >nul && (
+    findstr /r /i /c:"^ *TRANSCRIBE_PROVIDER *= *local" ".env" >nul || set "WANT_WHISPER=0"
+)
+
 if "%NEED_INSTALL%"=="1" (
     echo  Installing packages from requirements.txt ... this can take a few minutes
     "%VPY%" -m pip install --upgrade pip
@@ -83,7 +89,9 @@ if "%NEED_INSTALL%"=="1" (
     )
     rem faster-whisper is optional: only needed for TRANSCRIBE_PROVIDER=local
     findstr /i "faster-whisper" requirements.txt > "%TEMP%\meetnote_req_fw.txt"
-    "%VPY%" -m pip install -r "%TEMP%\meetnote_req_fw.txt"
+    if "%WANT_WHISPER%"=="0" (
+        echo  Skipping faster-whisper: .env uses a cloud TRANSCRIBE_PROVIDER.
+    ) else "%VPY%" -m pip install -r "%TEMP%\meetnote_req_fw.txt"
     if errorlevel 1 (
         echo.
         echo  [WARN] Could not install faster-whisper ^(local transcription^) for this Python:
