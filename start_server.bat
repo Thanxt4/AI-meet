@@ -71,14 +71,8 @@ if not exist ".env" (
     )
 )
 
-rem --- 4) HTTPS certificate (needed for microphone from other PCs) --
-if not exist "cert.pem" (
-    echo  Creating HTTPS certificate ...
-    "%VPY%" main.py --make-cert
-) else if not exist "key.pem" (
-    echo  Creating HTTPS certificate ...
-    "%VPY%" main.py --make-cert
-)
+rem --- 4) HTTPS certificate: main.py creates/renews cert.pem + key.pem
+rem        automatically when missing or when this PC's IP/name changed.
 
 rem --- 5) ffmpeg check (warning only) -------------------------------
 where ffmpeg >nul 2>&1 || echo  [WARN] ffmpeg not in PATH - install: winget install --id Gyan.FFmpeg -e  ^(or set FFMPEG_PATH in .env^)

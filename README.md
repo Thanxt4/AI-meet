@@ -64,23 +64,31 @@ notepad .env
 ```powershell
 python main.py --make-cert
 ```
-ถ้า IP เครื่องเซิร์ฟเวอร์เปลี่ยน ให้รันคำสั่งนี้ใหม่ (แนะนำให้ IT ตั้ง IP เครื่องนี้ให้คงที่)
+ถ้า IP หรือชื่อเครื่องเปลี่ยน ระบบจะสร้าง cert ใหม่ให้เองตอนเปิดเซิร์ฟเวอร์ (แนะนำให้ IT ตั้ง IP เครื่องนี้ให้คงที่)
 
 **7. รันเซิร์ฟเวอร์**
 ```powershell
 python main.py
 ```
-หน้าจอจะแสดงที่อยู่ เช่น `https://192.168.1.50:8000` → ให้คนในทีมเปิดลิงก์นี้ในเครือข่ายเดียวกัน
+หน้าจอจะแสดงที่อยู่ เช่น `https://192.168.1.50:8800` → ให้คนในทีมเปิดลิงก์นี้ในเครือข่ายเดียวกัน
 ครั้งแรกเบราว์เซอร์จะเตือนว่า "ไม่ปลอดภัย" (เพราะ cert สร้างเอง) ให้กด **ขั้นสูง → ดำเนินการต่อ**
 ครั้งแรกที่ถอดเสียง ระบบจะโหลดโมเดล Whisper (~3 GB) ใช้เวลาสักครู่
 
 **8. เปิด Firewall ให้เครื่องอื่นเข้าได้** (PowerShell แบบ Run as Administrator)
 ```powershell
-New-NetFirewallRule -DisplayName "MeetNote" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
+New-NetFirewallRule -DisplayName "MeetNote" -Direction Inbound -Protocol TCP -LocalPort 8800 -Action Allow
 ```
 
 **9. (ทางเลือก) ให้เปิดเองตอนเปิดเครื่อง** — ตั้ง Task Scheduler → Trigger "At startup" → Action ให้รัน `start_server.bat`
 (หรือวาง shortcut ของ `start_server.bat` ไว้ในโฟลเดอร์ `shell:startup`)
+
+## ย้ายไปเครื่องใหม่
+1. ติดตั้ง Python + ffmpeg (ข้อ 1–2) แล้ว `git clone` หรือดาวน์โหลดโค้ดลงเครื่องใหม่
+2. คัดลอกจากเครื่องเก่า (ไฟล์เหล่านี้ไม่อยู่ใน git):
+   - `.env` — API key และการตั้งค่าทั้งหมด
+   - โฟลเดอร์ `data\` ทั้งโฟลเดอร์ — การประชุม สรุป งาน และไฟล์เสียง
+3. ดับเบิลคลิก `start_server.bat` — ติดตั้งแพ็กเกจและสร้าง cert HTTPS ตาม IP เครื่องใหม่ให้เอง
+4. เปิด Firewall พอร์ต 8800 (ข้อ 8) แล้วแจ้งที่อยู่ใหม่ที่แสดงบนหน้าจอให้ทีม
 
 ## กรณีเครื่องโหลดโมเดลถอดเสียงไม่ได้ (huggingface.co ถูกบล็อก)
 ถ้าถอดเสียงแล้วขึ้น `SSL ... HANDSHAKE_FAILURE` หรือ "โหลดโมเดลถอดเสียงจากอินเทอร์เน็ตไม่ได้"

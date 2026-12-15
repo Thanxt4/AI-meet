@@ -4,3 +4,6 @@ data/uploads/
 data/meetnote.db
 
 .venv/
+cert.pem
+key.pem
+data/

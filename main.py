@@ -3399,6 +3399,30 @@ def make_cert():
     print("สร้าง cert.pem / key.pem แล้ว สำหรับ:", ", ".join(lan_ips()))
 
 
+def cert_problem() -> str:
+    """คืนเหตุผลถ้าต้องสร้าง cert ใหม่ (ไม่มีไฟล์ / ชื่อเครื่องหรือ IP ไม่ตรง / หมดอายุ) — คืน "" ถ้าใช้ได้"""
+    cert_p, key_p = BASE_DIR / "cert.pem", BASE_DIR / "key.pem"
+    if not (cert_p.exists() and key_p.exists()):
+        return "ยังไม่มี cert.pem / key.pem"
+    try:
+        from cryptography import x509
+        cert = x509.load_pem_x509_certificate(cert_p.read_bytes())
+        san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+        cert_ips = {str(i) for i in san.get_values_for_type(x509.IPAddress)}
+        cert_dns = {d.lower() for d in san.get_values_for_type(x509.DNSName)}
+        missing = [i for i in lan_ips() if i not in cert_ips]
+        if missing:
+            return "IP ของเครื่องไม่ตรงกับ cert (" + ", ".join(missing) + ")"
+        if socket.gethostname().lower() not in cert_dns:
+            return f"ชื่อเครื่องไม่ตรงกับ cert ({socket.gethostname()})"
+        exp = getattr(cert, "not_valid_after_utc", None) or cert.not_valid_after.replace(tzinfo=dt.timezone.utc)
+        if exp - dt.datetime.now(dt.timezone.utc) < dt.timedelta(days=7):
+            return "cert ใกล้หมดอายุ"
+    except Exception as e:
+        return f"อ่าน cert ไม่ได้ ({e})"
+    return ""
+
+
 if __name__ == "__main__":
     if "--make-cert" in sys.argv:
         make_cert()
@@ -3424,6 +3448,15 @@ if __name__ == "__main__":
     PORT = port
 
     cert, key = BASE_DIR / "cert.pem", BASE_DIR / "key.pem"
+    if env("USE_HTTPS", "1") != "0":
+        why = cert_problem()
+        if why:  # ย้ายเครื่อง / IP เปลี่ยน → สร้าง cert ใหม่ให้อัตโนมัติ
+            print(f"\n  [แจ้งเตือน] {why} — สร้าง cert HTTPS ใหม่ให้อัตโนมัติ")
+            print("  ทีมจะเห็นคำเตือน 'ไม่ปลอดภัย' อีกครั้ง ให้กด ขั้นสูง → ดำเนินการต่อ")
+            try:
+                make_cert()
+            except Exception as e:
+                print(f"  [ผิดพลาด] สร้าง cert ไม่ได้: {e}")
     use_ssl = cert.exists() and key.exists() and env("USE_HTTPS", "1") != "0"
     scheme = "https" if use_ssl else "http"
     print(f"\n  {APP_NAME} พร้อมใช้งาน — เปิดจากเครื่องอื่นใน LAN ได้ที่:")
