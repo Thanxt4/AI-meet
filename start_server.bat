@@ -12,8 +12,13 @@ set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
 
 rem --- 1) find Python ------------------------------------------------
+rem Prefer Python 3.12 / 3.11: faster-whisper (onnxruntime) may not support the newest Python yet.
 set "PY="
-where py >nul 2>&1 && set "PY=py -3"
+py -3.12 -c "import sys" >nul 2>&1 && set "PY=py -3.12"
+if not defined PY py -3.11 -c "import sys" >nul 2>&1 && set "PY=py -3.11"
+if not defined PY (
+    where py >nul 2>&1 && set "PY=py -3"
+)
 if not defined PY (
     where python >nul 2>&1 && set "PY=python"
 )
@@ -46,7 +51,8 @@ if not exist "%VENV%\Scripts\python.exe" (
         pause
         exit /b 1
     )
-    echo  Creating virtual environment in %VENV% ...
+    echo  Creating virtual environment in %VENV% with:
+    %PY% --version
     %PY% -m venv "%VENV%"
     if errorlevel 1 (
         echo  [ERROR] Could not create virtual environment.
@@ -67,12 +73,25 @@ if "%NEED_INSTALL%"=="0" (
 if "%NEED_INSTALL%"=="1" (
     echo  Installing packages from requirements.txt ... this can take a few minutes
     "%VPY%" -m pip install --upgrade pip
-    "%VPY%" -m pip install -r requirements.txt
+    findstr /v /i "faster-whisper" requirements.txt > "%TEMP%\meetnote_req.txt"
+    "%VPY%" -m pip install -r "%TEMP%\meetnote_req.txt"
     if errorlevel 1 (
         echo.
         echo  [ERROR] pip install failed - see messages above.
         pause
         exit /b 1
+    )
+    rem faster-whisper is optional: only needed for TRANSCRIBE_PROVIDER=local
+    findstr /i "faster-whisper" requirements.txt > "%TEMP%\meetnote_req_fw.txt"
+    "%VPY%" -m pip install -r "%TEMP%\meetnote_req_fw.txt"
+    if errorlevel 1 (
+        echo.
+        echo  [WARN] Could not install faster-whisper ^(local transcription^) for this Python:
+        "%VPY%" --version
+        echo         The server still runs. Either set TRANSCRIBE_PROVIDER=gemini in .env,
+        echo         or install Python 3.12 64-bit, delete the .venv folder and run this file again.
+        echo.
+        pause
     )
 )
 
