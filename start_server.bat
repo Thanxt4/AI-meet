@@ -25,6 +25,18 @@ if not exist "%VENV%\Scripts\python.exe" if exist "venv\Scripts\python.exe" set 
 set "NEED_INSTALL=0"
 if /i "%~1"=="--update" set "NEED_INSTALL=1"
 
+rem A venv copied from another PC points to that PC's Python and cannot run.
+rem If it is broken, delete it so a fresh one is created below.
+if exist "%VENV%\Scripts\python.exe" (
+    "%VENV%\Scripts\python.exe" -c "import sys" >nul 2>&1
+    if errorlevel 1 (
+        echo  [NOTE] %VENV% was made on another PC and cannot run here - recreating it ...
+        rmdir /s /q "%VENV%"
+        set "VENV=.venv"
+    )
+)
+if not exist "%VENV%\Scripts\python.exe" if exist ".venv" rmdir /s /q ".venv"
+
 if not exist "%VENV%\Scripts\python.exe" (
     if not defined PY (
         echo.
@@ -45,6 +57,12 @@ if not exist "%VENV%\Scripts\python.exe" (
 )
 
 set "VPY=%CD%\%VENV%\Scripts\python.exe"
+
+rem Packages missing (e.g. install was interrupted) -> install them
+if "%NEED_INSTALL%"=="0" (
+    "%VPY%" -c "import fastapi, uvicorn, dotenv" >nul 2>&1
+    if errorlevel 1 set "NEED_INSTALL=1"
+)
 
 if "%NEED_INSTALL%"=="1" (
     echo  Installing packages from requirements.txt ... this can take a few minutes
