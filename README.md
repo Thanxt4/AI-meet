@@ -9,12 +9,17 @@ meetnote/
 ├─ main.py            ← backend (FastAPI + SQLite + background jobs)
 ├─ index.html         ← หน้าเว็บทั้งหมด
 ├─ requirements.txt
+├─ start_server.bat   ← ดับเบิลคลิกเพื่อเปิดเซิร์ฟเวอร์ (ติดตั้งให้เองครั้งแรก)
 ├─ .env.example       ← คัดลอกเป็น .env แล้วใส่ API key
 ├─ fonts/             ← Sarabun-Regular.ttf / Sarabun-Bold.ttf (ใช้กับ PDF และเป็นฟอนต์สำรองตอนไม่มีเน็ต)
 └─ data/              ← สร้างให้อัตโนมัติ: meetnote.db + ไฟล์เสียง (ควร backup โฟลเดอร์นี้)
 ```
 
 ## ติดตั้งทีละขั้น
+
+> **ทางลัด:** ติดตั้ง Python (ข้อ 1) และ ffmpeg (ข้อ 2) แล้ว **ดับเบิลคลิก `start_server.bat`** ได้เลย
+> ครั้งแรกจะสร้าง `.venv` ติดตั้งแพ็กเกจ สร้าง cert HTTPS ให้เอง แล้วเปิดเซิร์ฟเวอร์ — ครั้งต่อไปดับเบิลคลิกไฟล์เดิมเพื่อเปิดใช้งาน
+> อัปเดตแพ็กเกจใหม่ (เช่นหลังแก้ requirements.txt): รัน `start_server.bat --update`
 
 **1. ติดตั้ง Python 3.11 หรือ 3.12** จาก https://www.python.org/downloads/
 ตอนติดตั้งให้ติ๊ก **Add python.exe to PATH**
@@ -74,13 +79,8 @@ python main.py
 New-NetFirewallRule -DisplayName "MeetNote" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
 ```
 
-**9. (ทางเลือก) ให้เปิดเองตอนเปิดเครื่อง** — สร้างไฟล์ `start_meetnote.bat`:
-```bat
-cd /d C:\meetnote
-call .venv\Scripts\activate.bat
-python main.py
-```
-แล้วตั้งใน Task Scheduler → Trigger "At startup"
+**9. (ทางเลือก) ให้เปิดเองตอนเปิดเครื่อง** — ตั้ง Task Scheduler → Trigger "At startup" → Action ให้รัน `start_server.bat`
+(หรือวาง shortcut ของ `start_server.bat` ไว้ในโฟลเดอร์ `shell:startup`)
 
 ## กรณีเครื่องโหลดโมเดลถอดเสียงไม่ได้ (huggingface.co ถูกบล็อก)
 ถ้าถอดเสียงแล้วขึ้น `SSL ... HANDSHAKE_FAILURE` หรือ "โหลดโมเดลถอดเสียงจากอินเทอร์เน็ตไม่ได้"
